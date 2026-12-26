@@ -1,0 +1,17 @@
+"""docs/guarantees.md が、テストの直前の Guarantee コメントと一致していることを検査する"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_guarantee_list_is_up_to_date():
+    done = subprocess.run(
+        [sys.executable, ".claude/scripts/guarantees.py", "list", "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
