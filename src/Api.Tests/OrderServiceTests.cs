@@ -13,6 +13,10 @@ public class OrderServiceTests
             .Build();
         return new OrderService(config, new TaxService(), null!);
     }
+    // Guarantee: OrderService.Calculate(price, qty) returns SubTotal = price * qty.
+    // Guarantee: OrderService.Calculate(price, qty) returns TaxAmount as SubTotal's tax with the fractional part truncated.
+    // Guarantee: OrderService.Calculate(price, qty) returns TotalAmount = SubTotal + TaxAmount.
+    // Guarantee: OrderService.Calculate sets IsHighAmount to true when TotalAmount exceeds 1,000,000 yen.
     [Theory]
     [InlineData(1000,   1,   1000,  100,   1100, false)]
     [InlineData(85000, 12, 1020000, 102000, 1122000, true)]
@@ -30,6 +34,7 @@ public class OrderServiceTests
         Assert.Equal(expectedTotal,  result.TotalAmount);
         Assert.Equal(expectedIsHigh, result.IsHighAmount);
     }
+    // Guarantee: OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, since the boundary is more than, not at least.
     [Fact]
     public void Calculate_IsHighAmount_False_WhenTotalIsExactlyOneMillion()
     {
@@ -38,14 +43,16 @@ public class OrderServiceTests
         Assert.Equal(1_000_000m, result.TotalAmount);
         Assert.False(result.IsHighAmount);
     }
+    // Guarantee: OrderService.Calculate computes the tax amount by truncation, not by rounding half up.
     [Fact]
     public void Calculate_Tax_IsFloored_NotRounded()
     {
         var svc = MakeService();
-        var result = svc.Calculate(3, 1);
+        var result = svc.Calculate(5, 1);
         Assert.Equal(0m, result.TaxAmount);
-        Assert.Equal(3m, result.TotalAmount);
+        Assert.Equal(5m, result.TotalAmount);
     }
+    // Guarantee: OrderService.Calculate(price, qty) returns SubTotal = price * qty.
     [Fact]
     public void Calculate_SubTotal_IsPrice_MultipliedBy_Qty()
     {
@@ -54,6 +61,7 @@ public class OrderServiceTests
         Assert.Equal(3500m, result.SubTotal);
     }
 
+    // Guarantee: The OrderService constructor throws InvalidOperationException when ConnectionStrings:DefaultConnection is not in the configuration.
     [Fact]
     public void Constructor_MissingDefaultConnectionString_ThrowsInvalidOperationException()
     {

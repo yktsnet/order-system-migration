@@ -9,11 +9,11 @@ Behavior not listed here is not a promise and may change without notice.
 |---|---|
 | validate_sql passes SELECT statements, including ones with subqueries, without an error, regardless of letter case. | `test_valid_select` |
 | validate_sql passes SELECT statements, including ones with subqueries, without an error, regardless of letter case. | `test_valid_select_lowercase` |
-| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message. | `test_insert_rejected` |
-| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message. | `test_update_rejected` |
-| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message. | `test_delete_rejected` |
-| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message. | `test_drop_rejected` |
-| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message. | `test_truncate_rejected` |
+| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message. | `test_insert_rejected` |
+| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message. | `test_update_rejected` |
+| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message. | `test_delete_rejected` |
+| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message. | `test_drop_rejected` |
+| validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message. | `test_truncate_rejected` |
 | validate_sql treats SQL that starts with a WITH clause and contains DELETE as an error and includes the matched keyword in the error message. | `test_non_select_start_rejected` |
 | validate_sql passes SELECT statements, including ones with subqueries, without an error, regardless of letter case. | `test_select_with_subquery_allowed` |
 | route_classify returns "end" when error is "out_of_scope". | `test_out_of_scope_goes_to_end` |
@@ -26,7 +26,7 @@ Behavior not listed here is not a promise and may change without notice.
 | route_execute returns "generate_sql" when there is an error and retry_count < 2. | `test_second_retry_goes_to_generate_sql` |
 | route_execute returns "handle_error" when there is an error and retry_count >= 2. | `test_retry_limit_goes_to_handle_error` |
 | route_execute returns "format_response" when error is empty. | `test_no_error_empty_result_goes_to_format_response` |
-| classify_intent does not set error to "out_of_scope" when the LLM response contains "YES". | `test_yes_response_passes_through` |
+| classify_intent does not set error to "out_of_scope" when the LLM response contains "YES" and does not contain "NO". | `test_yes_response_passes_through` |
 | classify_intent sets error to "out_of_scope" when the LLM response contains "NO". | `test_no_response_sets_out_of_scope` |
 | When the LLM response contains "NO", classify_intent sets answer to a non-empty guidance message, containing "受注", that prompts for questions about order data. | `test_no_response_sets_out_of_scope` |
 | When the LLM response contains "NO", classify_intent sets answer to a non-empty guidance message, containing "受注", that prompts for questions about order data. | `test_out_of_scope_answer_contains_example` |
@@ -57,3 +57,37 @@ Behavior not listed here is not a promise and may change without notice.
 | POST /chat passes message to agent_graph.invoke as the question of the initial state (retry_count=0, error=""). | `test_chat_passes_message_as_initial_question` |
 | POST /chat sets sql in the response to null when sql in the final state is an empty string. | `test_chat_empty_sql_becomes_null` |
 | POST /chat returns 422 when message is missing. | `test_chat_missing_message_returns_422` |
+
+## src/Api.Tests/OrderServiceRegisterDeleteTests.cs
+
+| Guarantee | Test |
+|---|---|
+| RegisterOrderAsync decreases the stock by the registered quantity. | `RegisterOrderAsync_DecrementsStock_ByOrderedQty` |
+| The total amount recorded by RegisterOrderAsync matches the tax calculation of TaxService.Calculate. | `RegisterOrderAsync_TotalAmount_MatchesTaxServiceCalculation` |
+| When an exception occurs while RegisterOrderAsync is registering an order, neither the stock nor the order is changed, because registration and stock decrease are treated as a single transaction. | `RegisterOrderAsync_WhenExceptionOccurs_RollsBack_StockAndOrderUnchanged` |
+| When an exception occurs while RegisterOrderAsync is registering an order, the exception propagates to the caller as is. | `RegisterOrderAsync_WhenExceptionOccurs_RollsBack_StockAndOrderUnchanged` |
+| When the target order exists, DeleteOrderAsync restores the stock by its quantity, then deletes the order and returns true. | `DeleteOrderAsync_WhenOrderExists_RestoresStock_AndDeletesOrder` |
+| When the target order does not exist, DeleteOrderAsync changes neither the stock nor the orders and returns false. | `DeleteOrderAsync_WhenOrderDoesNotExist_ReturnsFalse_AndDoesNotChangeStock` |
+| Order operations consist of only two actions, registration (POST /orders) and cancellation (DELETE /orders/{orderNo}), and there is no PUT or PATCH endpoint for updates. | `ProgramCs_HasNoUpdateEndpoints_OnlyRegisterAndDeleteActionsExist` |
+
+## src/Api.Tests/OrderServiceTests.cs
+
+| Guarantee | Test |
+|---|---|
+| OrderService.Calculate(price, qty) returns SubTotal = price * qty. | `Calculate_ReturnsCorrectValues` |
+| OrderService.Calculate(price, qty) returns TaxAmount as SubTotal's tax with the fractional part truncated. | `Calculate_ReturnsCorrectValues` |
+| OrderService.Calculate(price, qty) returns TotalAmount = SubTotal + TaxAmount. | `Calculate_ReturnsCorrectValues` |
+| OrderService.Calculate sets IsHighAmount to true when TotalAmount exceeds 1,000,000 yen. | `Calculate_ReturnsCorrectValues` |
+| OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, since the boundary is more than, not at least. | `Calculate_IsHighAmount_False_WhenTotalIsExactlyOneMillion` |
+| OrderService.Calculate computes the tax amount by truncation, not by rounding half up. | `Calculate_Tax_IsFloored_NotRounded` |
+| OrderService.Calculate(price, qty) returns SubTotal = price * qty. | `Calculate_SubTotal_IsPrice_MultipliedBy_Qty` |
+| The OrderService constructor throws InvalidOperationException when ConnectionStrings:DefaultConnection is not in the configuration. | `Constructor_MissingDefaultConnectionString_ThrowsInvalidOperationException` |
+
+## src/Api.Tests/TaxServiceTests.cs
+
+| Guarantee | Test |
+|---|---|
+| TaxService.Calculate returns 0 when subTotal is 0. | `Calculate_ZeroSubTotal_ReturnsZero` |
+| TaxService.Calculate computes the consumption tax by truncating the fractional part of subTotal * TaxRate, never rounding half up or rounding up, including at boundary values such as exact multiples where nothing is truncated. | `Calculate_FloorsFractionalYen_DoesNotRound` |
+| TaxService.Calculate truncates a fraction below 1 yen to 0 yen as well, such as 0.5 yen of tax on 5 yen. | `Calculate_SmallSubTotal_LessThanOneYenTax_FlooredToZero` |
+| TaxService.TaxRate is exposed as a public const decimal, so callers can reference it to compute expected values on their own. | `Calculate_UsesPublicTaxRate_ForExpectedValueCalculation` |

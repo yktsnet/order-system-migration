@@ -5,6 +5,7 @@ namespace CloudNativeApp.Tests;
 // TaxService.Calculate の単体テスト。端数切り捨てと境界値を網羅する。
 public class TaxServiceTests
 {
+    // Guarantee: TaxService.Calculate returns 0 when subTotal is 0.
     [Fact]
     public void Calculate_ZeroSubTotal_ReturnsZero()
     {
@@ -12,6 +13,7 @@ public class TaxServiceTests
         Assert.Equal(0m, svc.Calculate(0m));
     }
 
+    // Guarantee: TaxService.Calculate computes the consumption tax by truncating the fractional part of subTotal * TaxRate, never rounding half up or rounding up, including at boundary values such as exact multiples where nothing is truncated.
     [Theory]
     [InlineData(9, 0)]      // 9 * 0.1 = 0.9  -> 切り捨てで 0
     [InlineData(10, 1)]     // 10 * 0.1 = 1.0 -> ちょうど 1（切り捨て発生なし）
@@ -25,6 +27,7 @@ public class TaxServiceTests
         Assert.Equal(expectedTax, svc.Calculate(subTotal));
     }
 
+    // Guarantee: TaxService.Calculate truncates a fraction below 1 yen to 0 yen as well, such as 0.5 yen of tax on 5 yen.
     [Fact]
     public void Calculate_SmallSubTotal_LessThanOneYenTax_FlooredToZero()
     {
@@ -33,6 +36,7 @@ public class TaxServiceTests
         Assert.Equal(0m, svc.Calculate(5m));
     }
 
+    // Guarantee: TaxService.TaxRate is exposed as a public const decimal, so callers can reference it to compute expected values on their own.
     [Fact]
     public void Calculate_UsesPublicTaxRate_ForExpectedValueCalculation()
     {

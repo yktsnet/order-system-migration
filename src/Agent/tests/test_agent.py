@@ -77,27 +77,27 @@ class TestValidateSql:
         result = validate_sql(base_state(sql="select orderno from orders"))
         assert result["error"] == ""
 
-    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message.
+    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message.
     def test_insert_rejected(self):
         result = validate_sql(base_state(sql="INSERT INTO Orders VALUES (1)"))
         assert "INSERT" in result["error"]
 
-    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message.
+    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message.
     def test_update_rejected(self):
         result = validate_sql(base_state(sql="UPDATE Orders SET qty = 1"))
         assert "UPDATE" in result["error"]
 
-    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message.
+    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message.
     def test_delete_rejected(self):
         result = validate_sql(base_state(sql="DELETE FROM Orders"))
         assert "DELETE" in result["error"]
 
-    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message.
+    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message.
     def test_drop_rejected(self):
         result = validate_sql(base_state(sql="DROP TABLE Orders"))
         assert "DROP" in result["error"]
 
-    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as an error and includes the matched keyword in the error message.
+    # Guarantee: validate_sql treats SQL containing INSERT, UPDATE, DELETE, DROP or TRUNCATE as a whole word as an error and includes the matched keyword in the error message.
     def test_truncate_rejected(self):
         result = validate_sql(base_state(sql="TRUNCATE TABLE Orders"))
         assert "TRUNCATE" in result["error"]
@@ -186,7 +186,7 @@ class TestRouteExecute:
 
 
 class TestClassifyIntent:
-    # Guarantee: classify_intent does not set error to "out_of_scope" when the LLM response contains "YES".
+    # Guarantee: classify_intent does not set error to "out_of_scope" when the LLM response contains "YES" and does not contain "NO".
     def test_yes_response_passes_through(self):
         with patch("agent._llm", return_value=make_llm_mock("YES")):
             result = classify_intent(base_state(question="先月の受注件数は？"))

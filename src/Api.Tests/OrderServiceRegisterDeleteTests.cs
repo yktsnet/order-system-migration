@@ -66,6 +66,7 @@ public class OrderServiceRegisterDeleteTests
         return (service, repository);
     }
 
+    // Guarantee: RegisterOrderAsync decreases the stock by the registered quantity.
     [Fact]
     public async Task RegisterOrderAsync_DecrementsStock_ByOrderedQty()
     {
@@ -79,6 +80,7 @@ public class OrderServiceRegisterDeleteTests
         Assert.Equal(95, repo.Stock["ボールペン"]);
     }
 
+    // Guarantee: The total amount recorded by RegisterOrderAsync matches the tax calculation of TaxService.Calculate.
     [Fact]
     public async Task RegisterOrderAsync_TotalAmount_MatchesTaxServiceCalculation()
     {
@@ -93,6 +95,8 @@ public class OrderServiceRegisterDeleteTests
         Assert.Equal(expectedTotal, repo.LastRegisteredTotalAmount);
     }
 
+    // Guarantee: When an exception occurs while RegisterOrderAsync is registering an order, neither the stock nor the order is changed, because registration and stock decrease are treated as a single transaction.
+    // Guarantee: When an exception occurs while RegisterOrderAsync is registering an order, the exception propagates to the caller as is.
     [Fact]
     public async Task RegisterOrderAsync_WhenExceptionOccurs_RollsBack_StockAndOrderUnchanged()
     {
@@ -107,6 +111,7 @@ public class OrderServiceRegisterDeleteTests
         Assert.False(repo.Orders.ContainsKey("O-003"));
     }
 
+    // Guarantee: When the target order exists, DeleteOrderAsync restores the stock by its quantity, then deletes the order and returns true.
     [Fact]
     public async Task DeleteOrderAsync_WhenOrderExists_RestoresStock_AndDeletesOrder()
     {
@@ -122,6 +127,7 @@ public class OrderServiceRegisterDeleteTests
         Assert.False(repo.Orders.ContainsKey("O-004"));
     }
 
+    // Guarantee: When the target order does not exist, DeleteOrderAsync changes neither the stock nor the orders and returns false.
     [Fact]
     public async Task DeleteOrderAsync_WhenOrderDoesNotExist_ReturnsFalse_AndDoesNotChangeStock()
     {
@@ -137,6 +143,7 @@ public class OrderServiceRegisterDeleteTests
     // アーキテクチャ上のルール: 「更新(PUT/PATCH)エンドポイントは存在せず、
     // 登録(POST)と取消(DELETE)の2アクションのみで完結する」ことを Program.cs のエンドポイント
     // 定義から確認する。既存の Program.cs 自体は変更しない。
+    // Guarantee: Order operations consist of only two actions, registration (POST /orders) and cancellation (DELETE /orders/{orderNo}), and there is no PUT or PATCH endpoint for updates.
     [Fact]
     public void ProgramCs_HasNoUpdateEndpoints_OnlyRegisterAndDeleteActionsExist()
     {
