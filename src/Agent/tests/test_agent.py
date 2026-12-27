@@ -55,7 +55,7 @@ def base_state(**kwargs) -> AgentState:
 
 
 def make_llm_mock(text: str):
-    """Mock of an LLM instance. invoke() returns text."""
+    """Mock LLM instance whose invoke() returns text."""
     mock_llm = MagicMock()
     mock_resp = MagicMock()
     mock_resp.content = text
@@ -131,7 +131,7 @@ class TestRouteClassify:
 
     # Guarantee: route_classify returns "generate_sql" when error is anything other than "out_of_scope", whether an empty string or another string.
     def test_other_error_goes_to_generate_sql(self):
-        # Errors other than out_of_scope go to generate_sql (no other error occurs at the classify stage, but just in case)
+        # Errors other than out_of_scope go to generate_sql (the classify stage produces no other error; this is just in case)
         assert route_classify(base_state(error="some_other_error")) == "generate_sql"
 
 
@@ -178,7 +178,7 @@ class TestRouteExecute:
 
     # Guarantee: route_execute returns "format_response" when error is empty.
     def test_no_error_empty_result_goes_to_format_response(self):
-        # Even with result=[], error="" goes to format_response (the empty response is handled there)
+        # error="" goes to format_response even with result=[] (the empty response is handled there)
         assert route_execute(base_state(error="", result=[])) == "format_response"
 
 
@@ -251,7 +251,7 @@ class TestGenerateSql:
 
     # Guarantee: generate_sql does not include a retry hint in the prompt on the first attempt (retry_count == 0).
     def test_no_retry_hint_on_first_attempt(self):
-        """No retry hint the first time (retry_count=0)"""
+        """No retry hint on the first attempt (retry_count=0)"""
         mock_llm = make_llm_mock("SELECT 1")
         with patch("agent._llm", return_value=mock_llm):
             generate_sql(base_state(retry_count=0))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Script that generates 02_seed.sql.
+Generate 02_seed.sql.
 Run: python generate_seed.py > infrastructure/db/seed/02_seed.sql
 """
 import random

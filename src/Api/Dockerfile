@@ -1,9 +1,9 @@
 # -----------------------------------
-# 1. Stage for building the frontend (React)
+# 1. Frontend (React) build stage
 # -----------------------------------
 FROM node:20 AS frontend-build
 WORKDIR /src
-# Install dependencies (copy package.json first so that the cache works)
+# Install dependencies (copy package.json first so the layer is cached)
 COPY src/Web/package*.json ./Web/
 WORKDIR /src/Web
 RUN npm ci
@@ -13,7 +13,7 @@ COPY src/Web/ ./
 RUN npm run build
 
 # -----------------------------------
-# 2. Stage for building the backend (.NET)
+# 2. Backend (.NET) build stage
 # -----------------------------------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 WORKDIR /src
@@ -31,7 +31,7 @@ COPY --from=frontend-build /src/Web/dist ./wwwroot
 RUN dotnet publish -c Release -o /app/out
 
 # -----------------------------------
-# 3. Stage for running
+# 3. Runtime stage
 # -----------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

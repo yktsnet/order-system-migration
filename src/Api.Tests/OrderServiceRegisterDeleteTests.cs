@@ -4,14 +4,14 @@ using CloudNativeApp.Services;
 
 namespace CloudNativeApp.Tests;
 
-// Domain rule tests of OrderService.RegisterOrderAsync / DeleteOrderAsync.
-// On the premise that only the 2 actions "register" and "cancel" exist and modification (update) is not allowed,
-// DB access (tied directly to Npgsql) is replaced with an in-memory implementation of IOrderRepository.
+// Domain rule tests for OrderService.RegisterOrderAsync / DeleteOrderAsync.
+// The only 2 actions are "register" and "cancel", and modification (update) is not allowed.
+// The tests replace DB access (direct Npgsql) with an in-memory implementation of IOrderRepository.
 public class OrderServiceRegisterDeleteTests
 {
-    // In-memory repository for tests that imitates the transactions of the real DB
+    // In-memory test repository that imitates the transactions of the real DB
     // (register + reduce stock / cancel + restore stock, each as one operation). When ThrowOnRegister is set,
-    // it undoes the changes made and then throws, like a real transaction that fails midway.
+    // it undoes its changes and then throws, like a real transaction that fails partway.
     private class FakeOrderRepository : IOrderRepository
     {
         public Dictionary<string, int> Stock { get; } = new();
@@ -140,9 +140,9 @@ public class OrderServiceRegisterDeleteTests
         Assert.Equal(10, repo.Stock["ホチキス"]);
     }
 
-    // Architectural rule: "there is no update (PUT/PATCH) endpoint, and everything is done with
-    // the 2 actions register (POST) and cancel (DELETE)". Checked from the endpoint definitions
-    // in Program.cs. The existing Program.cs itself is not changed.
+    // Architectural rule: "there is no update (PUT/PATCH) endpoint; register (POST) and cancel (DELETE)
+    // are the only 2 actions". The test checks this against the endpoint definitions
+    // in Program.cs, without changing Program.cs itself.
     // Guarantee: Order operations consist of only two actions, registration (POST /orders) and cancellation (DELETE /orders/{orderNo}), and there is no PUT or PATCH endpoint for updates.
     [Fact]
     public void ProgramCs_HasNoUpdateEndpoints_OnlyRegisterAndDeleteActionsExist()

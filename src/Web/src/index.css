@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Keep the earlier radius settings etc. */
+/* Keep the earlier settings such as radius */
 @layer base {
   :root {
     --radius: 0.3rem; 
@@ -12,8 +12,8 @@
   --color-primary: #1f2937; /* slate-800. Main buttons (save, search) */
   --color-accent: #0284c7; /* sky-600. A calm blue. Links, status, header icons */
   --color-popover: #f1f5f9; /* slate-100. Background of the calculation area */
-  --color-muted: #e2e8f0; /* slate-200. Background of categories etc. */
-  --color-foreground: #0f172a; /* slate-900. Normal text */
+  --color-muted: #e2e8f0; /* slate-200. Background for categories and the like */
+  --color-foreground: #0f172a; /* slate-900. Body text */
 }
 
 body {

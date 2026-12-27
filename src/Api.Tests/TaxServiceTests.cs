@@ -2,7 +2,7 @@ using CloudNativeApp.Services;
 
 namespace CloudNativeApp.Tests;
 
-// Unit tests of TaxService.Calculate. Covers truncation of fractions and boundary values.
+// Unit tests for TaxService.Calculate. Covers truncation of fractions and boundary values.
 public class TaxServiceTests
 {
     // Guarantee: TaxService.Calculate returns 0 when subTotal is 0.
@@ -32,7 +32,7 @@ public class TaxServiceTests
     public void Calculate_SmallSubTotal_LessThanOneYenTax_FlooredToZero()
     {
         var svc = new TaxService();
-        // 5 * 0.1 = 0.5 -> rounding would give 1 yen, but the business rule is truncation, so 0 yen
+        // 5 * 0.1 = 0.5 -> rounding half up would give 1 yen, but the business rule is truncation, so 0 yen
         Assert.Equal(0m, svc.Calculate(5m));
     }
 
