@@ -1,15 +1,6 @@
 # CLAUDE.md
 
-@context/conventions.md
-@context/structure.md
-
 Claude Code は本ファイルを最優先の指示として実行すること。
-
-## 動作フロー
-- 起動時に `issues/` 内の対象 Issue（`status: open`）を確認する。
-- 実装開始前に `context/conventions.md` と `context/structure.md` を読み、規約と構造を把握する。
-- ローカル環境にて `claude/{id}-{branch-slug}` ブランチ上で作業していることを認識する。
-- 実装・検証・PR 作成はグローバルの `pr-workflow` スキル（`~/.claude/skills/pr-workflow/SKILL.md`）の手順に従う。
 
 ## コマンド
 - API ビルド（構文・型チェック）: `dotnet build src/Api`
@@ -20,9 +11,18 @@ Claude Code は本ファイルを最優先の指示として実行すること�
 
 ## アーキテクチャの要点
 - 3 サービス構成: .NET 10 Minimal API（`src/Api`）/ React フロント（`src/Web`）/ Python AI Agent（`src/Agent`）。
-- 受注操作は「取り消し」と「登録」の2アクションに明示分離（修正処理は許容しない）。ドメイン計算は `Services/TaxService.cs`・`OrderService.cs`。
 - AI 自然言語インターフェースは LangGraph + Text-to-SQL（`src/Agent/agent.py`）。発行する SQL は SELECT のみ許可、実行は AgentLog に監査記録する。
 - オブジェクトストレージは LocalStack（AWS S3 互換）。`AWS__ServiceURL` の差し替えのみで本番 S3 へ移行可能。
+
+## 規約
+
+- C# は `dotnet format` でフォーマットを統一する。Nullable 参照型を有効にした前提で書く。
+- ドメイン計算（税計算・受注ロジック）は `Services/TaxService.cs`・`OrderService.cs` に集約し、エンドポイントから切り離してテスト可能に保つ。
+- 受注操作は「取り消し」と「登録」の2アクションに明示分離する。誤操作による不整合を避けるため、既存受注の直接修正処理は実装しない。
+- Python Agent は Text-to-SQL で **SELECT 文のみ許可**。生成・実行した SQL は AgentLog に監査記録する。LLM・DB はテストではモックする。
+- TypeScript は型を明示し、API レスポンスの型は `src/Web/src/types.ts` に集約する。
+- **Nix 環境前提**: ホストは Nix 管理。`pip install` / `npm install -g` 等のグローバルインストールは禁止（環境を汚す）。標準で入っていないツールが要る場合のみ、使い捨てシェル `nix-shell -p {pkg} --run "..."` で実行する。
+- `legacy/` は移行元 WinForms の参照用。変更しない。
 
 ## 検証手段
 - PR 前の Agent 側確認は `dotnet build`/`dotnet test`、フロントの `npm run build`、Agent の `py_compile`/`pytest` まで。
