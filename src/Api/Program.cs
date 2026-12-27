@@ -1,10 +1,10 @@
 using Amazon.S3;
 using CloudNativeApp.Services;
 var builder = WebApplication.CreateBuilder(args);
-// --- 共通設定 ---
+// --- Common settings ---
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-// CORS設定：React(5173ポート)からの通信を許可
+// CORS: allow requests from React (port 5173)
 builder.Services.AddCors(options => {
     options.AddDefaultPolicy(policy => {
         var origins = builder.Configuration
@@ -13,7 +13,7 @@ builder.Services.AddCors(options => {
         policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader();
     });
 });
-// --- Service / DB 設定 ---
+// --- Service / DB settings ---
 builder.Services.AddScoped<TaxService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddSingleton<IAmazonS3>(sp => {
@@ -21,7 +21,7 @@ builder.Services.AddSingleton<IAmazonS3>(sp => {
     var config = new AmazonS3Config { ServiceURL = serviceUrl, ForcePathStyle = true };
     return new AmazonS3Client("test", "test", config);
 });
-// Agent プロキシ用 HttpClient（IHttpClientFactory 経由でソケット再利用）
+// HttpClient for the Agent proxy (sockets are reused through IHttpClientFactory)
 builder.Services.AddHttpClient("agent", c => {
     var agentUrl = builder.Configuration["AgentBaseUrl"] ?? "http://agent:8001/";
     c.BaseAddress = new Uri(agentUrl);
@@ -37,13 +37,13 @@ app.UseSwaggerUI(options => {
     options.RoutePrefix = "api-docs";
     options.SwaggerEndpoint("/api-docs/v1/swagger.json", "CloudNativeApp v1");
 });
-// --- エンドポイント定義 ---
-// 1. カテゴリマスタ取得
+// --- Endpoint definitions ---
+// 1. Get the category master
 app.MapGet("/categories", async (OrderService service) => {
     var categories = await service.GetCategoriesAsync();
     return Results.Ok(categories);
 });
-// 2. 受注履歴の取得（フィルタ対応）
+// 2. Get the order history (with filters)
 app.MapGet("/orders", async (
     OrderService service,
     string? customerName,
@@ -56,7 +56,7 @@ app.MapGet("/orders", async (
     var orders = await service.GetOrdersAsync(filter);
     return Results.Ok(orders);
 });
-// 3. 受注履歴 CSV エクスポート
+// 3. Export the order history as CSV
 app.MapGet("/orders/export", async (
     OrderService service,
     string? customerName,
@@ -69,7 +69,7 @@ app.MapGet("/orders/export", async (
     var csvBytes = await service.GetOrdersCsvAsync(filter);
     return Results.File(csvBytes, "text/csv; charset=utf-8", "orders.csv");
 });
-// 4. 受注登録
+// 4. Register an order
 app.MapPost("/orders", async (CreateOrderRequest req, OrderService service) => {
     try {
         var success = await service.RegisterOrderAsync(req);
@@ -78,7 +78,7 @@ app.MapPost("/orders", async (CreateOrderRequest req, OrderService service) => {
         return Results.Problem(ex.Message);
     }
 });
-// /chat → Python Agent プロキシ（IHttpClientFactory 経由）
+// /chat -> Python Agent proxy (through IHttpClientFactory)
 app.MapPost("/chat", async (HttpContext ctx, IHttpClientFactory factory) => {
     var client = factory.CreateClient("agent");
     var body = await new StreamReader(ctx.Request.Body).ReadToEndAsync();
@@ -89,7 +89,7 @@ app.MapPost("/chat", async (HttpContext ctx, IHttpClientFactory factory) => {
     var result = await resp.Content.ReadAsStringAsync();
     return Results.Content(result, "application/json");
 });
-// 5. 受注取消
+// 5. Cancel an order
 app.MapDelete("/orders/{orderNo}", async (string orderNo, OrderService service) => {
     try {
         var success = await service.DeleteOrderAsync(orderNo);

@@ -15,7 +15,7 @@ function App() {
   const [history, setHistory] = useState<OrderHistoryType[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // カテゴリ一覧の取得
+  // Get the list of categories
   useEffect(() => {
     fetch(`${API_BASE}/categories`)
       .then(res => res.json())
@@ -24,7 +24,7 @@ function App() {
       });
   }, []);
 
-  // フィルター用パラメータからクエリ文字列を構築する関数
+  // Build the query string from the filter parameters
   const buildFilterQuery = (filters: {
     customerName?: string;
     itemName?: string;
@@ -41,7 +41,7 @@ function App() {
     return params.toString();
   };
 
-  // 履歴取得処理
+  // Fetch the history
   const fetchHistory = async (filters: {
     customerName?: string;
     itemName?: string;
@@ -59,13 +59,13 @@ function App() {
         setHistory(data);
       }
     } catch (err) {
-      console.error("履歴取得失敗:", err);
+      console.error("Failed to fetch history:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  // CSVダウンロード
+  // CSV download
   const handleExportCsv = (filters: {
     customerName?: string;
     itemName?: string;
@@ -77,14 +77,14 @@ function App() {
     window.location.href = `${API_BASE}/orders/export${query ? `?${query}` : ""}`;
   };
 
-  // 初回表示時および履歴タブ表示時に履歴を取得
+  // Fetch the history on first display and when the history tab is shown
   useEffect(() => {
     if (activeTab === "history") {
       fetchHistory();
     }
   }, [activeTab]);
 
-  // 新規受注登録
+  // Register a new order
   const handleSave = async (order: {
     orderNo: string;
     customerName: string;
@@ -115,7 +115,7 @@ function App() {
     }
   };
 
-  // 受注削除
+  // Delete an order
   const handleDelete = async (targetOrderNo: string) => {
     if (!confirm(`受注番号: ${targetOrderNo} を取り消しますか？\n削除すると在庫が自動的に復元されます。`)) return;
     try {
@@ -141,7 +141,7 @@ function App() {
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-sans text-slate-900">
       <Header />
 
-      {/* タブ */}
+      {/* Tabs */}
       <div className="bg-white border-b px-4 flex gap-1 pt-2 overflow-x-auto whitespace-nowrap scrollbar-none">
         <button onClick={() => setActiveTab("form")} className={tabClass("form")}>
           <PlusCircle className="w-3.5 h-3.5" /> 受注登録
@@ -156,12 +156,12 @@ function App() {
 
       <main className="flex-1 p-4 sm:p-6 overflow-auto">
         <div className="max-w-6xl mx-auto">
-          {/* 受注登録タブ */}
+          {/* Order registration tab */}
           <div className={activeTab === "form" ? "block" : "hidden"}>
             <OrderForm categories={categories} loading={loading} onSave={handleSave} />
           </div>
 
-          {/* 注文履歴タブ */}
+          {/* Order history tab */}
           <div className={activeTab === "history" ? "block" : "hidden"}>
             <OrderHistory
               categories={categories}
@@ -173,7 +173,7 @@ function App() {
             />
           </div>
 
-          {/* データ分析タブ */}
+          {/* Data analysis tab */}
           <div className={activeTab === "chat" ? "block" : "hidden"}>
             <ChatPanel />
           </div>

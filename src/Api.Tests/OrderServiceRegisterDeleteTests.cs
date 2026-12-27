@@ -4,14 +4,14 @@ using CloudNativeApp.Services;
 
 namespace CloudNativeApp.Tests;
 
-// OrderService.RegisterOrderAsync / DeleteOrderAsync のドメインルールテスト。
-// 「登録」「取消」の2アクションのみで完結し、修正(update)処理は許容しないことを前提に、
-// DBアクセス(Npgsql直結)は IOrderRepository のインメモリ実装に差し替えて検証する。
+// Domain rule tests of OrderService.RegisterOrderAsync / DeleteOrderAsync.
+// On the premise that only the 2 actions "register" and "cancel" exist and modification (update) is not allowed,
+// DB access (tied directly to Npgsql) is replaced with an in-memory implementation of IOrderRepository.
 public class OrderServiceRegisterDeleteTests
 {
-    // 実DBのトランザクション（登録+在庫減算 / 取消+在庫復元 を1操作として扱う）を模した
-    // テスト用インメモリリポジトリ。ThrowOnRegister を立てると、実際のトランザクション同様
-    // 途中で失敗した場合に加えた変更を取り消してから例外を投げる。
+    // In-memory repository for tests that imitates the transactions of the real DB
+    // (register + reduce stock / cancel + restore stock, each as one operation). When ThrowOnRegister is set,
+    // it undoes the changes made and then throws, like a real transaction that fails midway.
     private class FakeOrderRepository : IOrderRepository
     {
         public Dictionary<string, int> Stock { get; } = new();
@@ -23,13 +23,13 @@ public class OrderServiceRegisterDeleteTests
         {
             var stockBefore = Stock.TryGetValue(req.ItemName, out var current) ? current : 0;
 
-            // トランザクション内の操作: 受注登録 + 在庫減算
+            // Operations in the transaction: register the order + reduce stock
             Orders[req.OrderNo] = (req.ItemName, req.Qty);
             Stock[req.ItemName] = stockBefore - req.Qty;
 
             if (ThrowOnRegister)
             {
-                // ロールバック: 加えた変更をすべて取り消してから例外を伝播する
+                // Rollback: undo all changes made, then propagate the exception
                 Orders.Remove(req.OrderNo);
                 Stock[req.ItemName] = stockBefore;
                 throw new InvalidOperationException("simulated register failure");
@@ -118,7 +118,7 @@ public class OrderServiceRegisterDeleteTests
         var (service, repo) = MakeService();
         repo.Stock["定規"] = 30;
         await service.RegisterOrderAsync(new CreateOrderRequest("O-004", "得意先D", 1, "定規", 100m, 4));
-        Assert.Equal(26, repo.Stock["定規"]); // 登録直後は在庫が減算されている
+        Assert.Equal(26, repo.Stock["定規"]); // stock is reduced right after registering
 
         var result = await service.DeleteOrderAsync("O-004");
 
@@ -140,9 +140,9 @@ public class OrderServiceRegisterDeleteTests
         Assert.Equal(10, repo.Stock["ホチキス"]);
     }
 
-    // アーキテクチャ上のルール: 「更新(PUT/PATCH)エンドポイントは存在せず、
-    // 登録(POST)と取消(DELETE)の2アクションのみで完結する」ことを Program.cs のエンドポイント
-    // 定義から確認する。既存の Program.cs 自体は変更しない。
+    // Architectural rule: "there is no update (PUT/PATCH) endpoint, and everything is done with
+    // the 2 actions register (POST) and cancel (DELETE)". Checked from the endpoint definitions
+    // in Program.cs. The existing Program.cs itself is not changed.
     // Guarantee: Order operations consist of only two actions, registration (POST /orders) and cancellation (DELETE /orders/{orderNo}), and there is no PUT or PATCH endpoint for updates.
     [Fact]
     public void ProgramCs_HasNoUpdateEndpoints_OnlyRegisterAndDeleteActionsExist()

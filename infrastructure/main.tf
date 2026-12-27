@@ -12,7 +12,7 @@ provider "aws" {
   secret_key                  = "test"
   region                      = "us-east-1"
 
-  # ここが重要：すべての向き先を LocalStack に固定
+  # Important: point everything at LocalStack
   s3_use_path_style           = true
   skip_credentials_validation = true
   skip_metadata_api_check     = true
@@ -25,7 +25,7 @@ provider "aws" {
   }
 }
 
-# 練習用に S3 バケットを 1 つ定義してみる
+# Define one S3 bucket for practice
 resource "aws_s3_bucket" "test_bucket" {
   bucket = "my-local-training-bucket"
 }

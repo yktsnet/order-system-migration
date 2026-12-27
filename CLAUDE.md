@@ -1,39 +1,39 @@
 # CLAUDE.md
 
-Claude Code は本ファイルを最優先の指示として実行すること。
+Claude Code must follow this file as its highest-priority instructions.
 
-## コマンド
-- API ビルド（構文・型チェック）: `dotnet build src/Api`
-- API テスト: `dotnet test src/Api.Tests`（xUnit）
-- フロントエンド型チェック/ビルド: `cd src/Web && npm ci && npm run build`
-- Agent 構文チェック: `cd src/Agent && python -m py_compile *.py`
-- Agent テスト: `cd src/Agent && python -m pytest`（LLM/DB はモック）
+## Commands
+- API build (syntax and type check): `dotnet build src/Api`
+- API test: `dotnet test src/Api.Tests` (xUnit)
+- Frontend type check/build: `cd src/Web && npm ci && npm run build`
+- Agent syntax check: `cd src/Agent && python -m py_compile *.py`
+- Agent test: `cd src/Agent && python -m pytest` (LLM/DB are mocked)
 
-## アーキテクチャの要点
-- 3 サービス構成: .NET 10 Minimal API（`src/Api`）/ React フロント（`src/Web`）/ Python AI Agent（`src/Agent`）。
-- AI 自然言語インターフェースは LangGraph + Text-to-SQL（`src/Agent/agent.py`）。発行する SQL は SELECT のみ許可、実行は AgentLog に監査記録する。
-- オブジェクトストレージは LocalStack（AWS S3 互換）。`AWS__ServiceURL` の差し替えのみで本番 S3 へ移行可能。
+## Architecture essentials
+- 3 services: .NET 10 Minimal API (`src/Api`) / React frontend (`src/Web`) / Python AI Agent (`src/Agent`).
+- The AI natural language interface is LangGraph + Text-to-SQL (`src/Agent/agent.py`). Only SELECT is allowed in the SQL it issues, and executions are recorded in AgentLog for audit.
+- Object storage is LocalStack (AWS S3 compatible). It can move to production S3 just by swapping `AWS__ServiceURL`.
 
-## 規約
+## Conventions
 
-- C# は `dotnet format` でフォーマットを統一する。Nullable 参照型を有効にした前提で書く。
-- ドメイン計算（税計算・受注ロジック）は `Services/TaxService.cs`・`OrderService.cs` に集約し、エンドポイントから切り離してテスト可能に保つ。
-- 受注操作は「取り消し」と「登録」の2アクションに明示分離する。誤操作による不整合を避けるため、既存受注の直接修正処理は実装しない。
-- Python Agent は Text-to-SQL で **SELECT 文のみ許可**。生成・実行した SQL は AgentLog に監査記録する。LLM・DB はテストではモックする。
-- TypeScript は型を明示し、API レスポンスの型は `src/Web/src/types.ts` に集約する。
-- **Nix 環境前提**: ホストは Nix 管理。`pip install` / `npm install -g` 等のグローバルインストールは禁止（環境を汚す）。標準で入っていないツールが要る場合のみ、使い捨てシェル `nix-shell -p {pkg} --run "..."` で実行する。
-- `legacy/` は移行元 WinForms の参照用。変更しない。
+- Keep C# formatting uniform with `dotnet format`. Write on the premise that nullable reference types are enabled.
+- Gather domain calculations (tax calculation, order logic) in `Services/TaxService.cs` and `OrderService.cs`, separate from the endpoints, to keep them testable.
+- Separate order operations explicitly into the 2 actions "cancel" and "register". To avoid inconsistency from misoperation, do not implement direct modification of an existing order.
+- The Python Agent allows **only SELECT statements** in Text-to-SQL. Generated and executed SQL is recorded in AgentLog for audit. Mock the LLM and DB in tests.
+- In TypeScript, state types explicitly and gather the types of API responses in `src/Web/src/types.ts`.
+- **A Nix environment is assumed**: the host is managed by Nix. Global installs such as `pip install` / `npm install -g` are prohibited (they pollute the environment). Only when a tool that is not installed by default is needed, run it in a disposable shell with `nix-shell -p {pkg} --run "..."`.
+- `legacy/` is the WinForms app being migrated from, for reference. Do not change it.
 
 ## 検証手段
-- PR 前の Agent 側確認は `dotnet build`/`dotnet test`、フロントの `npm run build`、Agent の `py_compile`/`pytest` まで。
-- 動作確認（Docker 起動・ブラウザ確認・LocalStack）は user が Mac ローカルで実施。手順は PR の `## 検証手順` に記載する。
+- Checks before a PR go up to `dotnet build`/`dotnet test`, `npm run build` for the frontend, and `py_compile`/`pytest` for the Agent.
+- Checking the behavior (Docker startup, browser check, LocalStack) is done by the user locally on a Mac. Write the steps in `## 検証手順` of the PR.
 
-## 保証
+## Guarantees
 
-公開している関数・メソッド・クラス・エンドポイントの、外部から観測できる振る舞いの約束は、それを守るテストの直前に `Guarantee: <英語の1文>` のコメントで書く。実DB・実LLM への接続を要する内部実装（Npgsql 直結の処理、Gemini API 呼び出しの本体など）は保証の対象外。一覧に載っていない振る舞いは約束ではなく、予告なく変わりうる。一覧 `docs/guarantees.md` は design-decisions.md 相当の文書と同格に扱う。
+The promises on the externally observable behavior of the public functions, methods, classes and endpoints are written as a `Guarantee: <one English sentence>` comment right before the test that holds them. Internal implementation that needs a connection to a real DB or real LLM (processing tied directly to Npgsql, the Gemini API call itself, etc.) is outside the guarantees. Behavior not in the list is not a promise and may change without notice. The list `docs/guarantees.md` ranks equal to a document equivalent to design-decisions.md.
 
-- 保証を追加・変更・廃止する前に、英文と日本語訳を Issue の保証節に置いて user の承認を受ける
-- コメントを直したら `python3 .claude/scripts/guarantees.py list --write` で `docs/guarantees.md` を書き出す。一覧は手で直さない
-- commit の前に `python3 .claude/scripts/guarantees.py changed` を実行し、出た既存の保証のうち承認に無いものは user に聞く
+- Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
+- After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit the list by hand
+- Before committing, run `python3 .claude/scripts/guarantees.py changed` and ask the user about any existing guarantee it reports that was not approved
 
-> 禁止・強制（docker / ssh / rsync / git push 等の遮断）は `.claude/settings.json` の deny で管理する。本ファイルには書かない。
+> Prohibitions and enforcement (blocking of docker / ssh / rsync / git push etc.) are managed by deny in `.claude/settings.json`. Do not write them in this file.

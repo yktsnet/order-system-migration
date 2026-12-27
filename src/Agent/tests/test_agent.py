@@ -1,17 +1,17 @@
 """
-Agent ユニットテスト
+Agent unit tests
 
-カバー範囲:
-  - validate_sql       : 純粋ロジック（LLM不要）
-  - route_classify     : 純粋ロジック
-  - route_validate     : 純粋ロジック
-  - route_execute      : 純粋ロジック
-  - classify_intent    : LLMモック
-  - generate_sql       : LLMモック
-  - execute_sql        : db.execute_queryモック
-  - format_response    : LLMモック + db.log_agentモック
+Coverage:
+  - validate_sql       : pure logic (no LLM needed)
+  - route_classify     : pure logic
+  - route_validate     : pure logic
+  - route_execute      : pure logic
+  - classify_intent    : LLM mock
+  - generate_sql       : LLM mock
+  - execute_sql        : db.execute_query mock
+  - format_response    : LLM mock + db.log_agent mock
 
-実行:
+Run:
   cd src/Agent && pip install -r requirements-dev.txt
   pytest tests/ -v
 """
@@ -55,7 +55,7 @@ def base_state(**kwargs) -> AgentState:
 
 
 def make_llm_mock(text: str):
-    """LLMインスタンスのモック。invoke() が text を返す。"""
+    """Mock of an LLM instance. invoke() returns text."""
     mock_llm = MagicMock()
     mock_resp = MagicMock()
     mock_resp.content = text
@@ -104,7 +104,7 @@ class TestValidateSql:
 
     # Guarantee: validate_sql treats SQL that starts with a WITH clause and contains DELETE as an error and includes the matched keyword in the error message.
     def test_non_select_start_rejected(self):
-        # WITH句始まりでDELETEを含むケース
+        # Starts with a WITH clause and contains DELETE
         result = validate_sql(
             base_state(sql="WITH cte AS (SELECT 1) DELETE FROM Orders")
         )
@@ -131,7 +131,7 @@ class TestRouteClassify:
 
     # Guarantee: route_classify returns "generate_sql" when error is anything other than "out_of_scope", whether an empty string or another string.
     def test_other_error_goes_to_generate_sql(self):
-        # out_of_scope 以外のエラーは generate_sql へ（classify 段階では別エラーは起きないが念のため）
+        # Errors other than out_of_scope go to generate_sql (no other error occurs at the classify stage, but just in case)
         assert route_classify(base_state(error="some_other_error")) == "generate_sql"
 
 
@@ -162,7 +162,7 @@ class TestRouteExecute:
 
     # Guarantee: route_execute returns "generate_sql" when there is an error and retry_count < 2.
     def test_second_retry_goes_to_generate_sql(self):
-        # retry_count=1 < 2 → まだリトライ可
+        # retry_count=1 < 2 -> can still retry
         assert (
             route_execute(base_state(error="relation not found", retry_count=1))
             == "generate_sql"
@@ -170,7 +170,7 @@ class TestRouteExecute:
 
     # Guarantee: route_execute returns "handle_error" when there is an error and retry_count >= 2.
     def test_retry_limit_goes_to_handle_error(self):
-        # retry_count=2 → 上限到達
+        # retry_count=2 -> reached the limit
         assert (
             route_execute(base_state(error="column not found", retry_count=2))
             == "handle_error"
@@ -178,7 +178,7 @@ class TestRouteExecute:
 
     # Guarantee: route_execute returns "format_response" when error is empty.
     def test_no_error_empty_result_goes_to_format_response(self):
-        # result=[] でも error="" なら format_response（空応答はそこで処理）
+        # Even with result=[], error="" goes to format_response (the empty response is handled there)
         assert route_execute(base_state(error="", result=[])) == "format_response"
 
 
@@ -204,7 +204,7 @@ class TestClassifyIntent:
     def test_out_of_scope_answer_contains_example(self):
         with patch("agent._llm", return_value=make_llm_mock("NO")):
             result = classify_intent(base_state(question="おすすめのランチは？"))
-        # ユーザー向けガイダンスが含まれること
+        # Contains guidance for the user
         assert "受注" in result["answer"]
 
 
@@ -232,14 +232,14 @@ class TestGenerateSql:
 
     # Guarantee: generate_sql resets error to an empty string.
     def test_error_cleared_on_new_attempt(self):
-        """generate_sql は error をリセットする"""
+        """generate_sql resets error"""
         with patch("agent._llm", return_value=make_llm_mock("SELECT 1")):
             result = generate_sql(base_state(error="前回のエラー", retry_count=1))
         assert result["error"] == ""
 
     # Guarantee: generate_sql includes the previous error in the prompt when retry_count > 0 and there is a previous error.
     def test_retry_hint_included_in_prompt(self):
-        """リトライ時、前回エラーがプロンプトに含まれること"""
+        """On retry, the previous error is included in the prompt"""
         mock_llm = make_llm_mock("SELECT * FROM Orders")
         with patch("agent._llm", return_value=mock_llm):
             generate_sql(
@@ -251,7 +251,7 @@ class TestGenerateSql:
 
     # Guarantee: generate_sql does not include a retry hint in the prompt on the first attempt (retry_count == 0).
     def test_no_retry_hint_on_first_attempt(self):
-        """初回（retry_count=0）はリトライヒントなし"""
+        """No retry hint the first time (retry_count=0)"""
         mock_llm = make_llm_mock("SELECT 1")
         with patch("agent._llm", return_value=mock_llm):
             generate_sql(base_state(retry_count=0))
@@ -320,7 +320,7 @@ class TestFormatResponse:
 
     # Guarantee: When result is empty, format_response returns a fixed message containing "見つかりませんでした" without calling the LLM.
     def test_empty_result_does_not_call_llm(self):
-        """空結果時はLLMを呼ばない"""
+        """Does not call the LLM when the result is empty"""
         with patch("agent._llm") as mock_llm_factory, patch("agent.db.log_agent"):
             format_response(base_state(result=[]))
         mock_llm_factory.assert_not_called()

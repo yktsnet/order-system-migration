@@ -23,7 +23,7 @@ export function OrderForm({ categories, loading, onSave }: OrderFormProps) {
   const [price, setPrice] = useState(0);
   const [qty, setQty] = useState(1);
 
-  // 初回および登録成功後に受注番号を生成
+  // Generate an order number the first time and after a successful registration
   const generateOrderNo = () => {
     setOrderNo(`ORD-${new Date().getTime().toString().slice(-6)}`);
   };
@@ -32,7 +32,7 @@ export function OrderForm({ categories, loading, onSave }: OrderFormProps) {
     generateOrderNo();
   }, []);
 
-  // カテゴリ一覧が読み込まれたら、初期選択を設定
+  // Set the initial selection once the list of categories is loaded
   useEffect(() => {
     if (categories.length > 0 && !selectedCat) {
       setSelectedCat(categories[0].id);

@@ -114,7 +114,7 @@ export function ChatPanel() {
                 {msg.content}
               </div>
 
-              {/* SQL折りたたみ */}
+              {/* Collapsible SQL */}
               {msg.sql && (
                 <div className="w-full">
                   <button
@@ -139,7 +139,7 @@ export function ChatPanel() {
           </div>
         ))}
 
-        {/* ローディング */}
+        {/* Loading */}
         {loading && (
           <div className="flex gap-3">
             <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center">
@@ -155,7 +155,7 @@ export function ChatPanel() {
 
       {/* Input */}
       <div className="px-6 py-4 border-t bg-white shrink-0">
-        {/* サジェスト */}
+        {/* Suggestions */}
         <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap scrollbar-none pb-1">
           {SUGGESTED.map((q) => (
             <button

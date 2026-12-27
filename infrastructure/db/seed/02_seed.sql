@@ -1,6 +1,6 @@
--- サンプルデータ投入
+-- Insert sample data
 
--- 在庫マスタ追加
+-- Add to the stock master
 INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('高性能オフィスチェア', 183) ON CONFLICT DO NOTHING;
 INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('デスクライト', 48) ON CONFLICT DO NOTHING;
 INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('ホワイトボード', 26) ON CONFLICT DO NOTHING;
@@ -14,7 +14,7 @@ INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('ボールペン(10本セ�
 INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('クリアファイル(10枚)', 42) ON CONFLICT DO NOTHING;
 INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('トナーカートリッジ', 171) ON CONFLICT DO NOTHING;
 
--- 受注データ
+-- Order data
 INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Price, Qty, TotalAmount) VALUES ('20260319-001', '2026-03-19 11:14:00', '株式会社東京商事', 1, '高性能オフィスチェア', 85000, 2, 187000) ON CONFLICT DO NOTHING;
 INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Price, Qty, TotalAmount) VALUES ('20260409-001', '2026-04-09 16:26:00', '株式会社東京商事', 3, 'コピー用紙(500枚)', 1500, 17, 28050) ON CONFLICT DO NOTHING;
 INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Price, Qty, TotalAmount) VALUES ('20260126-001', '2026-01-26 08:48:00', '広島商工株式会社', 3, 'ボールペン(10本セット)', 800, 22, 19360) ON CONFLICT DO NOTHING;
@@ -416,4 +416,4 @@ INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Pric
 INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Price, Qty, TotalAmount) VALUES ('20251221-004', '2025-12-21 15:13:00', '横浜トレーディング株式会社', 2, 'パーテーション', 38000, 5, 209000) ON CONFLICT DO NOTHING;
 INSERT INTO Orders (OrderNo, OrderDate, CustomerName, CategoryId, ItemName, Price, Qty, TotalAmount) VALUES ('20260121-004', '2026-01-21 12:08:00', '株式会社札幌オフィス', 3, 'コピー用紙(500枚)', 1500, 49, 80850) ON CONFLICT DO NOTHING;
 
--- 生成件数: 400 件
+-- Generated rows: 400

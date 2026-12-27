@@ -6,7 +6,7 @@ using System.Text;
 
 namespace CloudNativeApp.Services;
 
-// --- DTO定義 ---
+// --- DTO definitions ---
 public record CategoryDto(int Id, string Name);
 
 public record CreateOrderRequest(
@@ -44,25 +44,25 @@ public record OrderFilterParams(
     DateTime? To
 );
 
-// --- 受注登録・取消のDBアクセスを抽象化するリポジトリ ---
-// RegisterOrderAsync/DeleteOrderAsync は「登録」「取消」の2アクションのみで完結し、
-// 修正(update)処理は許容しない、というドメインルールを守ったまま単体テスト可能にするための境界。
+// --- Repository that abstracts the DB access for registering and canceling orders ---
+// RegisterOrderAsync/DeleteOrderAsync consist only of the 2 actions "register" and "cancel";
+// this boundary makes them unit-testable while keeping the domain rule that modification (update) is not allowed.
 public interface IOrderRepository
 {
     /// <summary>
-    /// 受注を登録し、在庫を数量分減算する。登録・在庫更新は単一トランザクションとして扱い、
-    /// 途中で例外が発生した場合はロールバックし、在庫・受注のいずれも変更されないこと。
+    /// Registers an order and reduces stock by the quantity. Registration and stock update are one transaction;
+    /// if an exception occurs midway it is rolled back, and neither stock nor orders are changed.
     /// </summary>
     Task<bool> RegisterOrderAsync(CreateOrderRequest req, DateTime orderDate, decimal totalAmount);
 
     /// <summary>
-    /// 受注を取り消す。対象受注が存在する場合は在庫を数量分復元して受注を削除し true を返す。
-    /// 存在しない場合は false を返し、何も変更しない。
+    /// Cancels an order. If the order exists, restores stock by the quantity, deletes the order and returns true.
+    /// If it does not exist, returns false and changes nothing.
     /// </summary>
     Task<bool> DeleteOrderAsync(string orderNo);
 }
 
-// Npgsqlに直結する本番用実装。トランザクション制御はここに集約する。
+// Production implementation tied directly to Npgsql. Transaction control is gathered here.
 internal sealed class NpgsqlOrderRepository : IOrderRepository
 {
     private readonly string _connectionString;
@@ -148,7 +148,7 @@ internal sealed class NpgsqlOrderRepository : IOrderRepository
     }
 }
 
-// --- Service実装 ---
+// --- Service implementation ---
 public class OrderService
 {
     private readonly string _connectionString;
@@ -162,13 +162,13 @@ public class OrderService
     {
     }
 
-    // テスト等でDBアクセス(Npgsql直結)をモック/インメモリ実装に差し替えるためのコンストラクタ。
-    // repository を省略した場合は既存どおり Npgsql に直結する。
+    // Constructor for replacing DB access (tied directly to Npgsql) with a mock/in-memory implementation in tests etc.
+    // If repository is omitted, it connects directly to Npgsql as before.
     public OrderService(IConfiguration config, TaxService taxService, IAmazonS3 s3, IOrderRepository? repository)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException(
-                "ConnectionStrings:DefaultConnection が設定されていません。");
+                "ConnectionStrings:DefaultConnection is not set.");
         _taxService = taxService;
         _s3 = s3;
         _bucketName = config["AWS:BucketName"] ?? "order-exports";
@@ -250,13 +250,13 @@ public class OrderService
         {
             sb.AppendLine($"{o.orderNo},{o.orderDate:yyyy-MM-dd HH:mm:ss},{o.customerName},{o.itemName},{o.categoryName},{o.price},{o.qty},{o.totalAmount}");
         }
-        // UTF-8 BOM付き（Excelで文字化けしない）
+        // UTF-8 with BOM (so that Excel does not garble the text)
         var csvBytes = Encoding.UTF8.GetPreamble()
             .Concat(Encoding.UTF8.GetBytes(sb.ToString()))
             .ToArray();
 
-        // S3にアーカイブ保存（失敗してもダウンロードは継続）
-        // 環境変数 AWS__ServiceURL を切り替えるだけで LocalStack ↔ 本番 S3 を切り替え可能
+        // Archive to S3 (the download continues even if this fails)
+        // LocalStack and production S3 can be switched just by changing the environment variable AWS__ServiceURL
         try
         {
             var key = $"exports/{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.csv";
@@ -277,14 +277,14 @@ public class OrderService
         return csvBytes;
     }
 
-    // 「登録」アクション。修正(update)は許容せず、常に新規登録として扱う。
+    // The "register" action. Modification (update) is not allowed; always treated as a new registration.
     public async Task<bool> RegisterOrderAsync(CreateOrderRequest req)
     {
         var summary = Calculate(req.Price, req.Qty);
         return await _repository.RegisterOrderAsync(req, DateTime.Now, summary.TotalAmount);
     }
 
-    // 「取消」アクション。修正(update)は許容せず、削除のみで完結する。
+    // The "cancel" action. Modification (update) is not allowed; done by deletion alone.
     public async Task<bool> DeleteOrderAsync(string orderNo)
         => await _repository.DeleteOrderAsync(orderNo);
 }

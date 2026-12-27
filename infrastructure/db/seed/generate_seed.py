@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-02_seed.sql を生成するスクリプト。
-実行: python generate_seed.py > infrastructure/db/seed/02_seed.sql
+Script that generates 02_seed.sql.
+Run: python generate_seed.py > infrastructure/db/seed/02_seed.sql
 """
 import random
 from datetime import datetime, timedelta
 
-# --- 設定 ---
+# --- Settings ---
 SEED        = 42
 ORDERS_COUNT = 400
 DATE_FROM   = datetime(2025, 12, 1)
@@ -25,8 +25,8 @@ customers = [
     "広島商工株式会社",
 ]
 
-# (商品名, CategoryId, 単価)
-# CategoryId: 1=事務用品, 2=家具, 3=消耗品
+# (item name, CategoryId, unit price)
+# CategoryId: 1 = office supplies, 2 = furniture, 3 = consumables
 items = [
     ("高性能オフィスチェア",   1, 85000),
     ("デスクライト",           1, 12000),
@@ -44,18 +44,18 @@ items = [
 
 total_days = (DATE_TO - DATE_FROM).days
 
-print("-- サンプルデータ投入")
+print("-- Insert sample data")
 print()
 
-# M_Stock 追加
-print("-- 在庫マスタ追加")
+# Add to M_Stock
+print("-- Add to the stock master")
 for name, _, _ in items:
     stock = random.randint(20, 200)
     print(f"INSERT INTO M_Stock (ItemName, CurrentStock) VALUES ('{name}', {stock}) ON CONFLICT DO NOTHING;")
 print()
 
-# Orders 生成
-print("-- 受注データ")
+# Generate Orders
+print("-- Order data")
 counter: dict[str, int] = {}
 
 for _ in range(ORDERS_COUNT):
@@ -82,4 +82,4 @@ for _ in range(ORDERS_COUNT):
     )
 
 print()
-print(f"-- 生成件数: {ORDERS_COUNT} 件")
+print(f"-- Generated rows: {ORDERS_COUNT}")

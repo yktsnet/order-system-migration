@@ -43,7 +43,7 @@ PLAN.md
 JUDGE.md
 
 # --- Claude project files ---
-# 公開リポのため harness（settings.json / CLAUDE.md / context / issues）は追跡する。
-# 個人ローカル上書きのみ無視。
+# This is a public repo, so the harness (settings.json / CLAUDE.md) is tracked.
+# Only personal local overrides are ignored.
 .claude/settings.local.json
 src/Api/appsettings.Development.json
