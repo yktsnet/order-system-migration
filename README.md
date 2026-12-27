@@ -1,25 +1,25 @@
-[🇯🇵 日本語](README.md) | [🇬🇧 English](README.en.md)
+[🇬🇧 English](README.md) | [🇯🇵 日本語](README.ja.md)
 
 # .NET WinForms Migration (Order Management System)
 
 [![CI](https://github.com/yktsnet/order-system-migration/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yktsnet/order-system-migration/actions/workflows/ci.yml)
 
-レガシーな Windows 業務アプリ（WinForms）を題材に、`.NET 10 Web API + React` への段階的移行、さらに **Python Agent による自然言語インターフェース** の追加まで、一連のモダナイゼーション・プロセスを実践するためのサンプルプロジェクト。
+A sample project for practicing a complete modernization process: step-by-step migration of a legacy Windows business application (WinForms) to `.NET 10 Web API + React`, and further adding a **natural language interface via a Python Agent**.
 
-[attendance-system-migration](https://github.com/yktsnet/attendance-system-migration)（WebForms 移行）の姉妹リポ。WinForms 固有の問題（UI フリーズ・LPT1 依存・画面クラスへのロジック集中）の解体と再構成に加え、**責務分離が完了した構造への AI 機能の追加統合**まで扱う。
+Sister repo of [attendance-system-migration](https://github.com/yktsnet/attendance-system-migration) (WebForms migration). In addition to dismantling and restructuring WinForms-specific issues (UI freeze, LPT1 dependency, logic concentration in the screen class), this project also covers **additional integration of AI features into a structurally separated architecture**.
 
 ## Screenshots
 
-移行後（After）の React フロントエンド。`docker compose up` で同じ画面をローカルに再現できる。
+The migrated (After) React frontend. `docker compose up` reproduces the same screens locally.
 
-| 受注登録 | 注文履歴・取消 |
+| Order entry | Order history & cancellation |
 |---|---|
-| ![受注登録画面](docs/screenshots/winforms01.png) | ![注文履歴・取消画面](docs/screenshots/winforms02.png) |
-| 単価・数量から小計・消費税・合計を即時計算する。WinForms 版で UI スレッドを塞いでいた処理を Web API 側へ移した | 得意先名・商品名・カテゴリ・期間で絞り込み、CSV 出力まで行う |
+| ![Order entry screen](docs/screenshots/winforms01.png) | ![Order history and cancellation screen](docs/screenshots/winforms02.png) |
+| Subtotal, tax, and total are calculated instantly from unit price and quantity. The work that blocked the UI thread in the WinForms version moved to the Web API | Filters by customer, product, category, and date range, with CSV export |
 
-![データ分析（AI Agent）画面](docs/screenshots/winforms03.png)
+![Data analysis (AI Agent) screen](docs/screenshots/winforms03.png)
 
-データ分析タブ。「カテゴリ別の売上合計を教えて」のような自然言語の質問を LangGraph + Gemini の Agent が解釈し、生成した SQL を開示したうえで回答する。責務分離が完了した構造へ後から追加した機能。
+The data analysis tab. A LangGraph + Gemini agent interprets natural-language questions such as "What are the total sales by category?", then answers while exposing the SQL it generated. This feature was added after the separation of concerns was complete.
 
 ---
 
@@ -27,13 +27,13 @@
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- .NET SDK 8.0（ローカル開発時）
-- Node.js 20+（ローカル開発時）
+- .NET SDK 8.0 (for local development)
+- Node.js 20+ (for local development)
 
 ### Full Setup (Docker only)
 
 ```bash
-cp .env.example .env  # GEMINI_API_KEY を記入
+cp .env.example .env  # Fill in GEMINI_API_KEY
 docker compose up -d --build
 ```
 
@@ -44,16 +44,16 @@ docker compose up -d --build
 ### Local Development (with HMR)
 
 ```bash
-# 1. DB・LocalStack のみ起動
+# 1. Start DB and LocalStack only
 docker compose up db localstack -d
 
-# 2. バックエンド（別ターミナル）
+# 2. Backend (separate terminal)
 cd src/Api && dotnet run
 
-# 3. フロントエンド（別ターミナル）
+# 3. Frontend (separate terminal)
 cd src/Web && npm ci && npm run dev
 
-# 4. Python Agent（別ターミナル）
+# 4. Python Agent (separate terminal)
 cd src/Agent
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8001
@@ -67,162 +67,162 @@ uvicorn main:app --reload --port 8001
 
 ## 1. Overview and Goals
 
-本プロジェクトの目的は、単なる画面の作り替えではなく、**「密結合なレガシーコードをいかに解体し、モダンなアーキテクチャへ再構成するか」** のプロセスを提示することにある。
+The goal of this project is not simply rebuilding screens, but presenting the process of **"how to dismantle tightly coupled legacy code and restructure it into a modern architecture."**
 
-**API ドキュメント (Swagger UI):** `/api-docs`
+**API Documentation (Swagger UI):** `/api-docs`
 
 ### Key Practices
 
-- **解読**: 画面・SQL・業務ロジックが混在したコードの課題特定
-- **分離**: UI、Service、Repository 層への責務分離
-- **刷新**: .NET 10 Web API と React による再構築
-- **品質**: テスタビリティの確保と単体テストの導入
-- **拡張**: 責務分離が完了した構造への AI 機能の追加統合
+- **Decode**: Identify issues in code where screens, SQL, and business logic are mixed together
+- **Separate**: Decompose responsibilities into UI, Service, and Repository layers
+- **Rebuild**: Reconstruct with .NET 10 Web API and React
+- **Quality**: Ensure testability and introduce unit tests
+- **Extend**: Additional integration of AI features into a structurally separated architecture
 
 ---
 
 ## 2. Before: The Reality of Legacy Tight Coupling
 
-`legacy/LegacyWinFormsApp/` では、古い業務アプリに典型的な「1つのクラスがすべてを知りすぎている」状態を再現。
+`legacy/LegacyWinFormsApp/` reproduces the typical legacy business app state where "one class knows too much about everything."
 
 ### Business Background
 
-- 発注業務は Windows 端末上の専用アプリ（WinForms）で完結していた
-- 履歴確認・検索は別端末・別システムで行っていた
-- 月次集計・得意先ランキング等の分析は、CSV エクスポート後に Excel で手動加工していた
-- 「先月カテゴリ別の売上は？」の問いに答えるには、担当者が Excel を開いて加工する必要があった
+- Order processing was handled entirely in a dedicated desktop app (WinForms) on a Windows terminal
+- History review and search were performed on separate terminals and systems
+- Monthly aggregation and customer rankings were manually processed in Excel after CSV export
+- Answering "What were last month's sales by category?" required the person in charge to open and process Excel
 
 ```
 +-----------------------------------------------------------+
-| [ 受注登録画面 ]                                     [×] |
+| [ Order Registration Screen ]                        [×] |
 +-----------------------------------------------------------+
-| 受注番号: [ 20260522-001 ]  [ 検索(btnSearch) ] ← 2秒固まる |
-| 得意先名: [ 株式会社大阪商事         ]                    |
-| カテゴリ: [ 事務用品          ▼ ] ← 画面起動時にDBから取得 |
-| 商品名称: [ 高性能オフィスチェア      ]                    |
+| Order No: [ 20260522-001 ]  [ Search (btnSearch) ] ← freezes 2s |
+| Customer: [ Osaka Trading Co., Ltd.         ]             |
+| Category: [ Office Supplies      ▼ ] ← fetched from DB on open |
+| Product:  [ High-Performance Office Chair     ]           |
 | -------------------------------------------------------  |
-| 単価: [ 85,000 ]  数量: [ 12 ]  在庫: [ 在庫：102 ]       |
-|                                     ↑ TextChangedでDB通信 |
+| Unit Price: [ 85,000 ]  Qty: [ 12 ]  Stock: [ Stock: 102 ]|
+|                                       ↑ DB call on TextChanged |
 | -------------------------------------------------------  |
-| 小計:   1,020,000 円                                      |
-| 消費税:   102,000 円                                      |
-| 合計:   1,122,000 円 ← [ 100万超えで文字が赤くなる ]      |
+| Subtotal:  1,020,000                                      |
+| Tax:         102,000                                      |
+| Total:     1,122,000 ← [ Text turns red over 1M ]        |
 | -------------------------------------------------------  |
-| [ 保存 ]  [ 削除 ]               [ 伝票印刷(LPT1) ]      |
-| (保存ボタンの中に、SQL結合・在庫更新・トランザクションが全入り) |
+| [ Save ]  [ Delete ]             [ Print Slip (LPT1) ]   |
+| (Save button contains SQL joins, inventory update, transaction) |
 +-----------------------------------------------------------+
 ```
 
 ### Key Issues
 
-- **UI イベント内の重い処理**: `TextChanged` 等での同期 DB 通信により UI がフリーズする。
-- **SQL インジェクションのリスク**: 文字列結合による SQL 組み立て。
-- **ドメインロジックの散逸**: 税計算や在庫更新が画面クラスに直接記述され、再利用やテストが不能。
-- **ハードウェア依存**: LPT1 ポート指定など、特定の実行環境（Windows 端末）に強く依存。
+- **Heavy Processing in UI Events**: Synchronous DB communication in `TextChanged` etc. freezes the UI.
+- **SQL Injection Risk**: SQL built by string concatenation.
+- **Scattered Domain Logic**: Tax calculation and inventory updates written directly in the screen class — impossible to reuse or test.
+- **Hardware Dependency**: Strongly tied to specific execution environments (Windows terminals) such as LPT1 port specifications.
 
 ```mermaid
 graph TD
-    Browser["Windows端末"]
-    subgraph OrderForm["❌ OrderForm.cs（1クラスがすべてを担当）"]
-        EVT["UIイベント処理\nTextChanged / btnSave_Click"]
-        BL["ビジネスロジック\n税計算・在庫更新"]
-        SQL["SQL文字列結合\nインジェクションリスク"]
+    Browser["Windows Terminal"]
+    subgraph OrderForm["❌ OrderForm.cs (one class handles everything)"]
+        EVT["UI Event Handling\nTextChanged / btnSave_Click"]
+        BL["Business Logic\nTax calculation, inventory update"]
+        SQL["SQL String Concatenation\nInjection Risk"]
     end
     Browser --> OrderForm
-    SQL -->|"同期通信 → UIフリーズ"| DB[("SQL Server")]
-    EVT -->|"LPT1ポート直指定"| HW["ハードウェア依存\n（Windows専用印刷）"]
+    SQL -->|"Synchronous call → UI freeze"| DB[("SQL Server")]
+    EVT -->|"LPT1 port direct spec"| HW["Hardware Dependency\n(Windows-only printing)"]
 ```
 
-> **Before コードについて**  
-> [legacy/LegacyWinFormsApp/OrderForm.cs](legacy/LegacyWinFormsApp/OrderForm.cs) には実際の WinForms コード（コメント付き）を収録。実行環境は不要で、コードレベルの問題を読み取るためのリファレンスとして機能する。
+> **About the Before Code**  
+> [legacy/LegacyWinFormsApp/OrderForm.cs](legacy/LegacyWinFormsApp/OrderForm.cs) contains actual WinForms code (with comments). No runtime is needed — it serves as a reference for reading the code-level problems.
 
 ---
 
 ## 3. After Phase 1 — Transition to Modern Architecture
 
-移行後は責務に応じてコンポーネントを完全に分離し、Windows 環境依存・UI フリーズ・SQL インジェクションリスクを排除する。
+After migration, components are fully separated by responsibility, eliminating Windows environment dependency, UI freezes, and SQL injection risk.
 
 ### Migration Approach
 
-- **UI とロジックの完全分離**: 画面から DB へ直接アクセスせず、すべて API 経由で非同期処理。
-- **Service 層の導入**: 税計算・在庫確認・トランザクション管理を `OrderService` へ切り出し、単体テストを可能にする。
-- **安全なデータアクセス**: Dapper のパラメータ化クエリで SQL インジェクションを根絶。
-- **合計のリアルタイム計算**: `TextChanged` での同期 DB 通信を廃止。フロント側で即時計算。
-- **ポータビリティ**: Docker 化により、Windows 専用制約（LPT1 等）を排除。
+- **Complete Separation of UI and Logic**: No direct DB access from screens; all processing via API asynchronously.
+- **Introduction of Service Layer**: Tax calculation, inventory check, and transaction management are extracted into `OrderService`, enabling unit testing.
+- **Safe Data Access**: SQL injection eliminated with Dapper parameterized queries.
+- **Real-time Total Calculation**: Synchronous DB communication in `TextChanged` eliminated. Calculated instantly on the frontend.
+- **Portability**: Dockerization removes Windows-only constraints (LPT1, etc.).
 
 ```mermaid
 flowchart TD
-    React["React / TypeScript<br/>UI層"]
-    React -->|"HTTP / JSON（非同期）"| API["ASP.NET Core Minimal API<br/>API層"]
-    API --> SVC["OrderService<br/>Service層"]
-    SVC --> DAP{{"Dapper<br/>Repository層"}}
+    React["React / TypeScript<br/>UI Layer"]
+    React -->|"HTTP / JSON (async)"| API["ASP.NET Core Minimal API<br/>API Layer"]
+    API --> SVC["OrderService<br/>Service Layer"]
+    SVC --> DAP{{"Dapper<br/>Repository Layer"}}
     DAP --> DB[("PostgreSQL")]
 ```
 
 ### Separation of Calculation Logic (Testability)
 
-`TaxService` を `OrderService` から独立させ、DB 接続なしで計算ロジック単体をテスト可能にしている。
+`TaxService` is extracted independently from `OrderService`, allowing calculation logic to be tested without a DB connection.
 
 ```
-OrderService（DBアクセス・トランザクション管理）
-    └── TaxService（純粋計算）← xUnit が直接テスト（境界値 7 ケース）
+OrderService (DB access, transaction management)
+    └── TaxService (pure calculation) ← directly tested by xUnit (7 boundary value cases)
 ```
 
 ### Implemented Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/categories` | カテゴリマスタ取得 |
-| GET | `/orders` | 受注履歴一覧（得意先名・商品名・カテゴリ・期間でフィルタ可） |
-| GET | `/orders/export` | 受注履歴 CSV エクスポート（フィルタ条件を引き継ぎ・UTF-8 BOM・S3 アーカイブ保存） |
-| POST | `/orders` | 受注登録（在庫更新をトランザクション内で実行） |
-| DELETE | `/orders/{orderNo}` | 受注取消（在庫自動復元をトランザクション内で実行） |
+| GET | `/categories` | Get category master |
+| GET | `/orders` | Order history list (filterable by customer name, product name, category, period) |
+| GET | `/orders/export` | Order history CSV export (carries filter conditions, UTF-8 BOM, S3 archive) |
+| POST | `/orders` | Order registration (inventory update executed within transaction) |
+| DELETE | `/orders/{orderNo}` | Order cancellation (inventory auto-restoration executed within transaction) |
 
-> **書き込み操作を「登録」と「取消」に限定している理由**  
-> 修正操作を許容すると誤操作による在庫不整合のリスクが高まる。操作の確実性を優先し、更新系は登録と取消のみに絞った。
+> **Why write operations are limited to "registration" and "cancellation"**  
+> Allowing modification operations increases the risk of inventory inconsistency from erroneous operations. Prioritizing operational certainty, write-type operations are limited to registration and cancellation only.
 
 ---
 
 ## 4. After Phase 2 — AI Natural Language Interface
 
-密結合のままでは AI を独立したコンポーネントとして追加できない。Phase 1 の分離が完了した構造を前提に、「CSV → Excel 手動集計」という運用を自然言語インターフェースで置き換える。非エンジニアが担当者を介さず自律的にデータ確認できる状態を目指す。
+Without structural separation, AI cannot be added as an independent component. Based on the completed Phase 1 separation, this replaces the "CSV → manual Excel aggregation" operation with a natural language interface. The goal is for non-engineers to autonomously check data without going through a person in charge.
 
 ### Before / After
 
 | Before (WinForms + Excel) | After (.NET 10 + React + Agent) |
 |---|---|
-| フィルタ操作 → CSV エクスポート → Excel 手動集計 | 自然言語で問うと即答が返る |
-| 得意先ランキングは担当者が加工して初めて判明 | 「ランキングは？」の一言で回答 |
-| 事前に画面を作っていない集計軸には対応不可 | スキーマが同じなら任意の集計が可能 |
+| Filter → CSV export → manual Excel aggregation | Instant answer to natural language questions |
+| Customer rankings only apparent after manual processing | Answer with just "What's the ranking?" |
+| Cannot handle aggregation axes not pre-built in screens | Any aggregation possible with the same schema |
 
 ### Overall Architecture
 
 ```
-【Phase 1】
+[Phase 1]
 React → .NET 10 API → PostgreSQL
 
-【Phase 2 追加】
+[Phase 2 addition]
 React → .NET 10 API → PostgreSQL
       ↘
         Python FastAPI (Agent) → LangGraph → PostgreSQL
 ```
 
-React からの `/chat` リクエストは .NET API が受け取り、内部で Agent（`http://agent:8001`）へ転送する。AI 推論の責務を分離したまま、ブラウザから直接 Agent を公開しない構成。
+`/chat` requests from React are received by the .NET API and internally forwarded to the Agent (`http://agent:8001`). AI inference responsibilities are separated while keeping the Agent from being directly exposed to the browser.
 
 ### LangGraph Flow
 
 ```mermaid
 flowchart TD
-    START([START]) --> classify_intent[classify_intent\nDB問い合わせか判定]
-    classify_intent -->|対象外| END_NG([END])
-    classify_intent -->|対応可能| generate_sql[generate_sql\nLLMがSELECT文生成]
-    generate_sql --> validate_sql[validate_sql\nSELECT以外を検証]
+    START([START]) --> classify_intent[classify_intent\nDetermine if DB query]
+    classify_intent -->|Out of scope| END_NG([END])
+    classify_intent -->|Supported| generate_sql[generate_sql\nLLM generates SELECT statement]
+    generate_sql --> validate_sql[validate_sql\nValidate non-SELECT statements]
     validate_sql -->|NG| END_ERR([END])
-    validate_sql -->|OK| execute_sql[execute_sql\nPostgreSQLへ実行]
-    execute_sql -->|成功| format_response[format_response\n結果を自然言語で整形]
-    execute_sql -->|失敗| handle_error[handle_error\n最大2回リトライ]
-    handle_error -->|リトライ| generate_sql
-    handle_error -->|上限到達| END_ERR
+    validate_sql -->|OK| execute_sql[execute_sql\nExecute against PostgreSQL]
+    execute_sql -->|Success| format_response[format_response\nFormat result in natural language]
+    execute_sql -->|Failure| handle_error[handle_error\nMax 2 retries]
+    handle_error -->|Retry| generate_sql
+    handle_error -->|Limit reached| END_ERR
     format_response --> END_OK([END])
 ```
 
@@ -230,33 +230,33 @@ flowchart TD
 
 ```
 src/Agent/
-├── main.py           # FastAPI エントリポイント
-├── agent.py          # LangGraph グラフ定義
-├── schema_prompt.py  # DB スキーマをプロンプト文字列で定義
-├── db.py             # PostgreSQL 接続（psycopg2）
+├── main.py           # FastAPI entry point
+├── agent.py          # LangGraph graph definition
+├── schema_prompt.py  # DB schema defined as prompt string
+├── db.py             # PostgreSQL connection (psycopg2)
 ├── requirements.txt
 ├── requirements-dev.txt
-├── tests/            # pytest（36 ケース）
+├── tests/            # pytest (36 cases)
 └── Dockerfile
 ```
 
 ### Key Design Decisions
 
-- **LangGraph を採用**: ノード単位で状態を明示管理することで、エラー発生時の追跡性（どのプロンプトが原因かの特定）と、将来的なモデル改善サイクルへの発展性を確保。なお実際の改善サイクル運用は本プロジェクトのスコープ外。
-- **LLM は Gemini 3.1 Flash-lite**: 無料枠でリクエスト上限が高く、他モデルは制限に達しやすいため本要件では一択。低コストでデモ環境を継続稼働できる。
-- **Text-to-SQL（RAG ではない）**: 入力が「商品名・得意先・金額」等の構造化済みフィールドであり、RAG ほどの複雑さを必要としない規模感。既存システムが SQL ベースで構築されている点でも親和性が高い。
-- **SELECT 文のみ許可**: `validate_sql` ノードで DDL/DML を弾き、DB への副作用を排除。
-- **リトライ最大 2 回**: SQL 実行失敗時に `generate_sql` へ戻り、エラー内容を LLM へフィードバック。
-- **エージェントログ**: フロー終了時に `AgentLog` テーブルへ記録。生成 SQL の失敗パターン把握・異常 SQL の監査に使用。
-- **責務分離の維持**: 業務ロジックに手を入れることなく自然言語インターフェースを統合。
+- **Adopting LangGraph**: Explicitly managing state per node ensures traceability on error (identifying which prompt caused the issue) and future extensibility for model improvement cycles. Note: actual improvement cycle operations are out of this project's scope.
+- **LLM is Gemini Flash-lite**: High request limit on the free tier; other models tend to hit limits, making this the only practical choice for this use case. Enables low-cost continuous demo operation.
+- **Text-to-SQL (not RAG)**: Inputs are structured fields like "product name, customer, amount" that don't require RAG's complexity. High affinity since the existing system is SQL-based.
+- **SELECT statements only**: DDL/DML blocked at the `validate_sql` node, eliminating DB side effects.
+- **Max 2 retries**: Returns to `generate_sql` on SQL execution failure, feeding error details back to the LLM.
+- **Agent logging**: Records to the `AgentLog` table at flow completion. Used for understanding failure patterns in generated SQL and auditing abnormal SQL.
+- **Maintaining separation of concerns**: Natural language interface integrated without touching business logic.
 
 ### Example Queries
 
-- 「先月の受注件数は？」
-- 「カテゴリ別の売上合計を教えて」
-- 「得意先ランキングトップ3は？」
-- 「今月一番高い単価の商品は？」
-- 「在庫が 50 以下の商品は？」
+- "How many orders were there last month?"
+- "Tell me total sales by category"
+- "What are the top 3 customers by sales?"
+- "What is the highest unit price product this month?"
+- "What products have stock below 50?"
 
 ---
 
@@ -264,63 +264,63 @@ src/Agent/
 
 | Layer | Technology | Reason |
 |---|---|---|
-| **Frontend** | React, TypeScript, Vite, Tailwind CSS | 受注操作と AI チャットの2系統を扱う SPA。型安全と高速ビルドを両立 |
-| **Backend** | .NET 10 (Minimal API), xUnit | 移行元 C#/WinForms の言語資産を引き継ぎ軽量 API へ再構成。税計算は境界値テストで担保 |
-| **AI Agent** | Python, FastAPI, LangGraph, Gemini API | Text-to-SQL の実行をグラフで管理しエラー原因を追跡可能に。Gemini は無料枠の上限が高く検証規模に最適 |
-| **Database** | PostgreSQL (Dapper / psycopg2) | 既存が SQL ベースで親和性が高い。.NET 側は Dapper、Agent 側は psycopg2 |
-| **Object Storage** | LocalStack (AWS S3 互換) | `AWS__ServiceURL` の差し替えのみで本番 S3 へ移行可能。デプロイ前にローカルで検証できる |
-| **Infrastructure** | Docker Compose, Terraform, Cloudflare Tunnel, GitHub Actions, NixOS (オンプレ) | 3サービスを compose で一括起動。IaC・CI/CD・常時公開まで一人で構築 |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS | SPA handling both order operations and AI chat. Combines type safety with fast builds |
+| **Backend** | .NET 10 (Minimal API), xUnit | Inherits C#/WinForms language assets, restructured as a lightweight API. Tax calculation guaranteed by boundary value tests |
+| **AI Agent** | Python, FastAPI, LangGraph, Gemini API | Text-to-SQL execution managed with a graph for traceable errors. Gemini's free tier has high limits — optimal for verification scale |
+| **Database** | PostgreSQL (Dapper / psycopg2) | High affinity with the existing SQL-based system. .NET side uses Dapper, Agent side uses psycopg2 |
+| **Object Storage** | LocalStack (AWS S3 compatible) | Switchable to production S3 by just changing `AWS__ServiceURL`. Enables local verification before deployment |
+| **Infrastructure** | Docker Compose, Terraform, Cloudflare Tunnel, GitHub Actions, NixOS (on-premises) | 3 services started at once with compose. IaC, CI/CD, and an always-on demo built by one person |
 
 ---
 
 ## 6. Modernization Policy
 
-1. **ロジックの軽量抽出 (Minimal API)**: 巨大な `OrderForm.cs` を疎結合な Web API へ分解。
-2. **環境の抽象化 (IaC)**: Terraform を用い、特定のサーバー環境への依存を排除。
-3. **ポータビリティ (Docker)**: 「Windows でしか動かない」制約を破壊し、クラウドへの道を確保。LocalStack によるストレージの事前検証も同一スタック内で完結する。
-4. **セーフティネット (Unit Test)**: 既存機能を壊さずにリファクタリングするための武器を装備。xUnit（.NET 境界値 7 ケース）と pytest（Agent 36 ケース）で両レイヤーをカバー。
-5. **CI/CD のパイプライン化 (GitHub Actions)**: push ごとにビルド・テスト（.NET・React・Python Agent）を自動実行し、品質を継続的に担保。
-6. **AI 統合の容易化**: 責務分離が完了した構造では、AI サービスを独立したコンポーネントとして追加できる。業務ロジックに手を入れることなく自然言語インターフェースを統合したことがその実証。
+1. **Lightweight Logic Extraction (Minimal API)**: Decompose the massive `OrderForm.cs` into a loosely coupled Web API.
+2. **Environment Abstraction (IaC)**: Use Terraform to eliminate dependency on specific server environments.
+3. **Portability (Docker)**: Break the "only runs on Windows" constraint and open the path to the cloud. LocalStack-based storage pre-verification also completes within the same stack.
+4. **Safety Net (Unit Tests)**: Equipment for refactoring without breaking existing functionality. Both layers covered by xUnit (.NET 7 boundary value cases) and pytest (Agent 36 cases).
+5. **CI/CD Pipelining (GitHub Actions)**: Automatically runs build and tests (.NET, React, Python Agent) on every push for continuous quality assurance.
+6. **Ease of AI Integration**: In a structurally separated architecture, AI services can be added as independent components. Integrating a natural language interface without touching business logic is proof of this.
 
 > **Focus & Scope**  
-> 本プロジェクトは **「レガシー資産の解体と構造分離」** に特化。  
-> 認証・認可の本格実装・本番用 DB の冗長化構成・会話履歴管理は **対象外 (Out-of-Scope)**。
+> This project specializes in **"dismantling legacy assets and structural separation."**  
+> Full authentication/authorization implementation, production DB redundancy, and conversation history management are **Out of Scope**.
 >
-> **Agent の認証について**  
-> Python Agent は Docker ネットワーク内部にのみ公開。ブラウザからの `/chat` リクエストは .NET API が中継し、Agent へは `http://agent:8001` で転送する。Agent を外部に直接露出しない構成。
+> **About Agent Authentication**  
+> The Python Agent is exposed only within the Docker network. `/chat` requests from browsers are relayed by the .NET API and forwarded to the Agent at `http://agent:8001`. The Agent is not directly exposed externally.
 
 ---
 
 ## 7. Demo Operations
 
-動作は上部の [Screenshots](#screenshots) を参照。手元での起動は [Quick Start](#quick-start) の `docker compose up` で完結する。
+See [Screenshots](#screenshots) above for the running application. Local startup is covered by `docker compose up` in [Quick Start](#quick-start).
 
-### 公開構成
+### Public setup
 
-姉妹リポの [attendance-system-migration](https://github.com/yktsnet/attendance-system-migration)（WebForms After）と本リポ（WinForms After）は、それぞれ独立した Cloudflare Tunnel を持ち、1台のオンプレサーバー（NixOS）に同居させられる。ポートを 5153 / 5154 に分け、Tunnel 側でホスト名を振り分ける。ブラウザからサーバーへは Tunnel 経由のみで到達し、ホストのポートは公開しない。
+The sister repo [attendance-system-migration](https://github.com/yktsnet/attendance-system-migration) (WebForms After) and this repo (WinForms After) each get an independent Cloudflare Tunnel and can be co-located on a single on-premises NixOS server. Ports are split (5153 / 5154) and the tunnel routes by hostname, so browsers reach the server only through the tunnel and no host port is exposed.
 
-### デプロイ方式
+### Deployment method
 
-GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker compose up --build` を実行する **プッシュ型デプロイ**。
+Deployment is **push-style**: GitHub Actions rsyncs to the server over Tailscale, then runs `docker compose up --build`.
 
-* main ブランチへの push をトリガーに GitHub Actions が起動
-* テスト通過後、Tailscale VPN 経由で SSH 接続しソースを転送
-* サーバー側で `docker compose up -d --build` を実行してコンテナを更新
+* GitHub Actions triggered by push to the main branch
+* After tests pass, SSH via Tailscale VPN to transfer the source
+* The server runs `docker compose up -d --build` to update containers
 
-ホストの SSH ポートをインターネットへ公開せず、CI からの到達経路を Tailscale の ACL で絞れる点が採用理由。
+This keeps the host's SSH port off the public internet and lets the CI's reach be constrained by Tailscale ACLs.
 
 ---
 
 ## 8. Comparison with attendance-system-migration
 
-| | order-system-migration（本リポ） | [attendance-system-migration](https://github.com/yktsnet/attendance-system-migration) |
+| | order-system-migration (this repo) | [attendance-system-migration](https://github.com/yktsnet/attendance-system-migration) |
 |---|---|---|
-| **Before** | WinForms（デスクトップ） | WebForms（レガシー Web） |
-| **問題の性質** | 実行時に表面化する問題 | 稼働しながら蓄積する構造的負債 |
-| **レガシー固有の問題** | UI フリーズ・LPT1 依存 | AutoPostBack・ViewState |
-| **業務ドメイン** | 受注管理 | 勤怠管理 |
-| **Phase 2 の拡張** | AI 自然言語インターフェース | SignalR リアルタイム機能 |
-| **共通の問題** | コードビハインド密結合・SQL インジェクション・テスト不能 ||
+| **Before** | WinForms (desktop) | WebForms (legacy web) |
+| **Nature of Issues** | Problems that surface at runtime | Structural debt that accumulates while running |
+| **Legacy-Specific Issues** | UI freeze, LPT1 dependency | AutoPostBack, ViewState |
+| **Business Domain** | Order management | Attendance management |
+| **Phase 2 Extension** | AI natural language interface | SignalR real-time features |
+| **Common Issues** | Code-behind tight coupling, SQL injection, untestable code ||
 
 ---
 
@@ -330,26 +330,26 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 .
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                        # CI（.NET テスト・React ビルド・Python Agent テスト）
+│       └── ci.yml                        # CI (.NET tests, React build, Python Agent tests)
 ├── docs/
-│   ├── design.md                         # UI デザイン方針（カラー・コンポーネント規則）
-│   └── screenshots/                      # README 掲載の画面キャプチャ
+│   ├── design.md                         # UI design policy (colors, component rules)
+│   └── screenshots/                      # Screen captures used in the README
 ├── infrastructure/
 │   ├── db/
 │   │   ├── init/
-│   │   │   └── 01_schema.sql             # DB 初期化（テーブル定義・AgentLog 含む）
+│   │   │   └── 01_schema.sql             # DB initialization (table definitions including AgentLog)
 │   │   └── seed/
-│   │       ├── generate_seed.py          # サンプルデータ生成スクリプト
-│   │       └── 02_seed.sql               # 生成済みサンプルデータ（400件・6ヶ月分）
+│   │       ├── generate_seed.py          # Sample data generation script
+│   │       └── 02_seed.sql               # Pre-generated sample data (400 records, 6 months)
 │   ├── localstack/
 │   │   └── init/
-│   │       └── 01_create_bucket.sh       # LocalStack 起動後にバケットを自動作成
-│   ├── db-init.sh                        # DB 初期化（初回のみ）
-│   ├── db-seed.sh                        # サンプルデータ投入
-│   ├── main.tf                           # Terraform 定義（AWS ECS/RDS/S3 環境構築用）
+│   │       └── 01_create_bucket.sh       # Auto-creates bucket after LocalStack starts
+│   ├── db-init.sh                        # DB initialization (first time only)
+│   ├── db-seed.sh                        # Sample data insertion
+│   ├── main.tf                           # Terraform definition (for AWS ECS/RDS/S3 environment setup)
 ├── legacy/
 │   └── LegacyWinFormsApp/
-│       └── OrderForm.cs                  # Before（変更なし・コードレベルの問題リファレンス）
+│       └── OrderForm.cs                  # Before (unchanged, code-level problem reference)
 ├── src/
 │   ├── Agent/                            # Phase 2: Python FastAPI + LangGraph AI Agent
 │   │   ├── main.py
@@ -358,7 +358,7 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 │   │   ├── db.py
 │   │   ├── requirements.txt
 │   │   ├── requirements-dev.txt
-│   │   ├── tests/                        # pytest（36 ケース・LLM/DB はモック）
+│   │   ├── tests/                        # pytest (36 cases, LLM/DB mocked)
 │   │   └── Dockerfile
 │   ├── Api/                              # After: .NET 10 Minimal API
 │   │   ├── Endpoints/
@@ -367,8 +367,8 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 │   │   │   └── TaxService.cs
 │   │   ├── Program.cs
 │   │   └── Dockerfile
-│   ├── Api.Tests/                        # xUnit テスト
-│   │   └── OrderServiceTests.cs          # TaxService 境界値テスト（DB 不要・7 ケース）
+│   ├── Api.Tests/                        # xUnit tests
+│   │   └── OrderServiceTests.cs          # TaxService boundary value tests (no DB, 7 cases)
 │   └── Web/                              # After: React Frontend
 │       └── src/
 │           ├── App.tsx
@@ -380,4 +380,4 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 
 ## How this was built
 
-設計（対話型 AI）・実装（自律型 AI）・検証（人間のマージ）を分離した Issue 駆動で開発している。実装は Issue ファイルを起点に AI エージェントが行い、危険な操作は運用ルールではなく設定で遮断する。進め方は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) に、危険な操作を止めるフックと設定は [dotfiles-public](https://github.com/yktsnet/dotfiles-public) に、過程は本リポジトリの Issue と PR に残している。
+Development follows an issue-driven workflow that separates design (interactive AI), implementation (autonomous AI), and verification (human merge). An AI agent implements each change starting from an issue file, and dangerous operations are blocked by configuration rather than by convention. The workflow lives in [sdlc-kit](https://github.com/yktsnet/sdlc-kit), and the hooks and settings that stop dangerous operations in [dotfiles-public](https://github.com/yktsnet/dotfiles-public); the process itself is visible in this repository's issues and PRs.
