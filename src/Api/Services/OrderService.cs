@@ -44,14 +44,14 @@ public record OrderFilterParams(
     DateTime? To
 );
 
-// --- Repository that abstracts the DB access for registering and canceling orders ---
-// RegisterOrderAsync/DeleteOrderAsync consist only of the 2 actions "register" and "cancel";
-// this boundary makes them unit-testable while keeping the domain rule that modification (update) is not allowed.
+// --- Repository that abstracts DB access for registering and canceling orders ---
+// RegisterOrderAsync/DeleteOrderAsync cover the only 2 actions, "register" and "cancel".
+// This boundary makes them unit-testable while keeping the domain rule that modification (update) is not allowed.
 public interface IOrderRepository
 {
     /// <summary>
-    /// Registers an order and reduces stock by the quantity. Registration and stock update are one transaction;
-    /// if an exception occurs midway it is rolled back, and neither stock nor orders are changed.
+    /// Registers an order and reduces stock by the quantity. Registration and stock update form one transaction:
+    /// if an exception occurs partway, it is rolled back and neither stock nor orders are changed.
     /// </summary>
     Task<bool> RegisterOrderAsync(CreateOrderRequest req, DateTime orderDate, decimal totalAmount);
 
@@ -62,7 +62,7 @@ public interface IOrderRepository
     Task<bool> DeleteOrderAsync(string orderNo);
 }
 
-// Production implementation tied directly to Npgsql. Transaction control is gathered here.
+// Production implementation tied directly to Npgsql. All transaction control lives here.
 internal sealed class NpgsqlOrderRepository : IOrderRepository
 {
     private readonly string _connectionString;
@@ -162,8 +162,8 @@ public class OrderService
     {
     }
 
-    // Constructor for replacing DB access (tied directly to Npgsql) with a mock/in-memory implementation in tests etc.
-    // If repository is omitted, it connects directly to Npgsql as before.
+    // Lets tests and the like replace DB access (direct Npgsql) with a mock or in-memory implementation.
+    // If repository is omitted, it connects to Npgsql directly, as before.
     public OrderService(IConfiguration config, TaxService taxService, IAmazonS3 s3, IOrderRepository? repository)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")
@@ -256,7 +256,7 @@ public class OrderService
             .ToArray();
 
         // Archive to S3 (the download continues even if this fails)
-        // LocalStack and production S3 can be switched just by changing the environment variable AWS__ServiceURL
+        // Changing the AWS__ServiceURL environment variable is enough to switch between LocalStack and production S3
         try
         {
             var key = $"exports/{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.csv";
@@ -277,14 +277,14 @@ public class OrderService
         return csvBytes;
     }
 
-    // The "register" action. Modification (update) is not allowed; always treated as a new registration.
+    // The "register" action. Modification (update) is not allowed, so this is always a new registration.
     public async Task<bool> RegisterOrderAsync(CreateOrderRequest req)
     {
         var summary = Calculate(req.Price, req.Qty);
         return await _repository.RegisterOrderAsync(req, DateTime.Now, summary.TotalAmount);
     }
 
-    // The "cancel" action. Modification (update) is not allowed; done by deletion alone.
+    // The "cancel" action. Modification (update) is not allowed; deletion alone completes it.
     public async Task<bool> DeleteOrderAsync(string orderNo)
         => await _repository.DeleteOrderAsync(orderNo);
 }

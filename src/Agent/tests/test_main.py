@@ -1,5 +1,5 @@
 """
-Unit tests of the FastAPI endpoints (main.py)
+Unit tests for the FastAPI endpoints (main.py)
 
 Coverage:
   - GET /health : pure logic
