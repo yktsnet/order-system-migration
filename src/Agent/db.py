@@ -52,4 +52,4 @@ def log_agent(
         conn.commit()
         conn.close()
     except Exception as e:
-        print(f"[WARN] AgentLog 書き込み失敗: {e}")
+        print(f"[WARN] failed to write AgentLog: {e}")

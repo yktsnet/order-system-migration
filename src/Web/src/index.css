@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
-/* 以前の radius 設定などは維持 */
+/* Keep the earlier radius settings etc. */
 @layer base {
   :root {
     --radius: 0.3rem; 
   }
 }
 
-/* 業務システム向けカラーテーマの定義 */
+/* Color theme for a business system */
 @theme {
-  --color-primary: #1f2937; /* slate-800. 主要なボタン（保存、検索） */
-  --color-accent: #0284c7; /* sky-600. 落ち着いた青。リンク、ステータス、ヘッダーアイコン */
-  --color-popover: #f1f5f9; /* slate-100. 計算エリアの背景。ダークからライトグレーへ */
-  --color-muted: #e2e8f0; /* slate-200. カテゴリなどの背景 */
-  --color-foreground: #0f172a; /* slate-900. 通常テキスト */
+  --color-primary: #1f2937; /* slate-800. Main buttons (save, search) */
+  --color-accent: #0284c7; /* sky-600. A calm blue. Links, status, header icons */
+  --color-popover: #f1f5f9; /* slate-100. Background of the calculation area */
+  --color-muted: #e2e8f0; /* slate-200. Background of categories etc. */
+  --color-foreground: #0f172a; /* slate-900. Normal text */
 }
 
 body {
-  @apply bg-slate-50 text-foreground text-[13px] antialiased; /* 背景を少し明るく */
+  @apply bg-slate-50 text-foreground text-[13px] antialiased; /* slightly brighter background */
   margin: 0;
 }

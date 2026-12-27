@@ -2,11 +2,11 @@ namespace CloudNativeApp.Services;
 
 public class TaxService
 {
-    // 税率。テストから期待値の算出に利用できるよう公開する。
+    // Tax rate. Public so that tests can use it to calculate expected values.
     public const decimal TaxRate = 0.1m;
 
     /// <summary>
-    /// 消費税額を算出する。端数は切り捨て（四捨五入・切り上げは行わない）。
+    /// Calculates the consumption tax. Fractions are truncated (no rounding or rounding up).
     /// </summary>
     public decimal Calculate(decimal subTotal)
         => Math.Floor(subTotal * TaxRate);

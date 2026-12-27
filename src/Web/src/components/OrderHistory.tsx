@@ -31,7 +31,7 @@ export function OrderHistory({
   onDelete,
   onExportCsv,
 }: OrderHistoryProps) {
-  // 履歴フィルタのローカル状態
+  // Local state of the history filter
   const [filterCustomer, setFilterCustomer] = useState("");
   const [filterItem, setFilterItem] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState(0);

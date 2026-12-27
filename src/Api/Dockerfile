@@ -1,41 +1,41 @@
 # -----------------------------------
-# 1. フロントエンド（React）ビルド用ステージ
+# 1. Stage for building the frontend (React)
 # -----------------------------------
 FROM node:20 AS frontend-build
 WORKDIR /src
-# 依存関係のインストール（キャッシュを効かせるためpackage.jsonを先にコピー）
+# Install dependencies (copy package.json first so that the cache works)
 COPY src/Web/package*.json ./Web/
 WORKDIR /src/Web
 RUN npm ci
 
-# Reactのソースコードをコピーしてビルド
+# Copy the React source code and build
 COPY src/Web/ ./
 RUN npm run build
 
 # -----------------------------------
-# 2. バックエンド（.NET）ビルド用ステージ
+# 2. Stage for building the backend (.NET)
 # -----------------------------------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 WORKDIR /src
 
-# .NETの依存関係をリストア
+# Restore the .NET dependencies
 COPY src/Api/*.csproj ./Api/
 WORKDIR /src/Api
 RUN dotnet restore
 
-# .NETのソースコードをコピー
+# Copy the .NET source code
 COPY src/Api/ ./
 COPY --from=frontend-build /src/Web/dist ./wwwroot
 
-# リリースビルド（wwwrootも含めて出力される）
+# Release build (output includes wwwroot)
 RUN dotnet publish -c Release -o /app/out
 
 # -----------------------------------
-# 3. 実行用ステージ
+# 3. Stage for running
 # -----------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=backend-build /app/out .
 
-# アプリの起動
+# Start the application
 ENTRYPOINT ["dotnet", "CloudNativeApp.dll"]

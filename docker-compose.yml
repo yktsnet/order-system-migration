@@ -9,7 +9,7 @@ services:
       - LS_LOG=warn
     volumes:
       - "./volume:/var/lib/localstack"
-      # 起動完了後にバケットを自動作成（awslocal はLocalStack同梱）
+      # Create the bucket automatically once startup completes (awslocal comes with LocalStack)
       - "./infrastructure/localstack/init:/etc/localstack/init/ready.d"
     logging:
       driver: json-file

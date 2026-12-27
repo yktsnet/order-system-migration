@@ -1,11 +1,11 @@
 """
-FastAPI エンドポイント（main.py）ユニットテスト
+Unit tests of the FastAPI endpoints (main.py)
 
-カバー範囲:
-  - GET /health : 純粋ロジック
-  - POST /chat  : agent_graph.invoke をモックし、リクエスト検証とレスポンス整形を検証
+Coverage:
+  - GET /health : pure logic
+  - POST /chat  : mocks agent_graph.invoke and verifies request validation and response shaping
 
-実行:
+Run:
   cd src/Agent && pip install -r requirements-dev.txt
   pytest tests/ -v
 """
@@ -75,7 +75,7 @@ class TestChat:
     # Guarantee: POST /chat sets sql in the response to null when sql in the final state is an empty string.
     @patch("main.agent_graph")
     def test_chat_empty_sql_becomes_null(self, mock_graph):
-        # out_of_scope 等で SQL が生成されなかった場合、sql は null で返る
+        # When no SQL was generated, as with out_of_scope, sql is returned as null
         mock_graph.invoke.return_value = self._final_state(sql="", result=[])
 
         response = client.post("/chat", json={"message": "こんにちは"})
