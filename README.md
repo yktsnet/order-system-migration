@@ -27,7 +27,7 @@ The data analysis tab. A LangGraph + Gemini agent interprets natural-language qu
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- .NET SDK 8.0 (for local development)
+- .NET SDK 10.0 (for local development)
 - Node.js 20+ (for local development)
 
 ### Full setup (Docker only)
@@ -165,7 +165,7 @@ flowchart TD
 
 ```
 OrderService (DB access, transaction management)
-    └── TaxService (pure calculation) ← directly tested by xUnit (7 boundary value cases)
+    └── TaxService (pure calculation) ← directly tested by xUnit
 ```
 
 ### Implemented endpoints
@@ -236,7 +236,7 @@ src/Agent/
 ├── db.py             # PostgreSQL connection (psycopg2)
 ├── requirements.txt
 ├── requirements-dev.txt
-├── tests/            # pytest (36 cases)
+├── tests/            # pytest
 └── Dockerfile
 ```
 
@@ -278,7 +278,7 @@ src/Agent/
 1. **Lightweight logic extraction (Minimal API)**: Break the huge `OrderForm.cs` down into a loosely coupled Web API.
 2. **Environment abstraction (IaC)**: Use Terraform to remove the dependency on a specific server environment.
 3. **Portability (Docker)**: Break the "only runs on Windows" constraint and open a path to the cloud. You can also try out storage with LocalStack within the same stack.
-4. **Safety net (unit tests)**: Tests make it possible to refactor without breaking existing features. xUnit (7 boundary value cases on the .NET side) and pytest (36 Agent cases) cover both layers.
+4. **Safety net (unit tests)**: Tests make it possible to refactor without breaking existing features. xUnit (.NET) and pytest (Agent) cover both layers.
 5. **CI/CD pipeline (GitHub Actions)**: Every push automatically builds and tests .NET, React, and the Python Agent, which keeps checking quality.
 6. **Easy AI integration**: Once responsibilities are separated, you can add AI services as independent components. Integrating a natural-language interface without touching the business logic demonstrates this.
 
@@ -332,7 +332,7 @@ We chose this because the host's SSH port stays off the public internet and Tail
 │   └── workflows/
 │       └── ci.yml                        # CI (.NET tests, React build, Python Agent tests)
 ├── docs/
-│   ├── design.md                         # UI design policy (colors, component rules)
+│   ├── guarantees.md                     # Guarantees (generated from test comments)
 │   └── screenshots/                      # Screen captures used in the README
 ├── infrastructure/
 │   ├── db/
@@ -358,21 +358,23 @@ We chose this because the host's SSH port stays off the public internet and Tail
 │   │   ├── db.py
 │   │   ├── requirements.txt
 │   │   ├── requirements-dev.txt
-│   │   ├── tests/                        # pytest (36 cases, LLM/DB mocked)
+│   │   ├── tests/                        # pytest (LLM/DB mocked)
 │   │   └── Dockerfile
 │   ├── Api/                              # After: .NET 10 Minimal API
-│   │   ├── Endpoints/
 │   │   ├── Services/
 │   │   │   ├── OrderService.cs
 │   │   │   └── TaxService.cs
 │   │   ├── Program.cs
 │   │   └── Dockerfile
 │   ├── Api.Tests/                        # xUnit tests
-│   │   └── OrderServiceTests.cs          # TaxService boundary value tests (no DB, 7 cases)
+│   │   ├── TaxServiceTests.cs            # TaxService unit tests (no DB)
+│   │   ├── OrderServiceTests.cs          # OrderService amount calculation tests (no DB)
+│   │   └── OrderServiceRegisterDeleteTests.cs  # Order register/cancel tests (in-memory fake DB)
 │   └── Web/                              # After: React Frontend
 │       └── src/
 │           ├── App.tsx
-│           ├── ChatPanel.tsx
+│           ├── components/
+│           │   └── ChatPanel.tsx
 │           └── types.ts
 ├── docker-compose.yml
 └── README.md

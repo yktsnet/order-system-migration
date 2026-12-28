@@ -27,7 +27,7 @@
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- .NET SDK 8.0（ローカル開発時）
+- .NET SDK 10.0（ローカル開発時）
 - Node.js 20+（ローカル開発時）
 
 ### Full Setup (Docker only)
@@ -165,7 +165,7 @@ flowchart TD
 
 ```
 OrderService（DBアクセス・トランザクション管理）
-    └── TaxService（純粋計算）← xUnit が直接テスト（境界値 7 ケース）
+    └── TaxService（純粋計算）← xUnit が直接テスト
 ```
 
 ### Implemented Endpoints
@@ -236,7 +236,7 @@ src/Agent/
 ├── db.py             # PostgreSQL 接続（psycopg2）
 ├── requirements.txt
 ├── requirements-dev.txt
-├── tests/            # pytest（36 ケース）
+├── tests/            # pytest
 └── Dockerfile
 ```
 
@@ -278,7 +278,7 @@ src/Agent/
 1. **ロジックの軽量抽出 (Minimal API)**: 巨大な `OrderForm.cs` を疎結合な Web API へ分解。
 2. **環境の抽象化 (IaC)**: Terraform を用い、特定のサーバー環境への依存を排除。
 3. **ポータビリティ (Docker)**: 「Windows でしか動かない」制約を破壊し、クラウドへの道を確保。LocalStack によるストレージの事前検証も同一スタック内で完結する。
-4. **セーフティネット (Unit Test)**: 既存機能を壊さずにリファクタリングするための武器を装備。xUnit（.NET 境界値 7 ケース）と pytest（Agent 36 ケース）で両レイヤーをカバー。
+4. **セーフティネット (Unit Test)**: 既存機能を壊さずにリファクタリングするための武器を装備。xUnit（.NET）と pytest（Agent）で両レイヤーをカバー。
 5. **CI/CD のパイプライン化 (GitHub Actions)**: push ごとにビルド・テスト（.NET・React・Python Agent）を自動実行し、品質を継続的に担保。
 6. **AI 統合の容易化**: 責務分離が完了した構造では、AI サービスを独立したコンポーネントとして追加できる。業務ロジックに手を入れることなく自然言語インターフェースを統合したことがその実証。
 
@@ -332,7 +332,7 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 │   └── workflows/
 │       └── ci.yml                        # CI（.NET テスト・React ビルド・Python Agent テスト）
 ├── docs/
-│   ├── design.md                         # UI デザイン方針（カラー・コンポーネント規則）
+│   ├── guarantees.md                     # 保証の一覧（テストのコメントから生成）
 │   └── screenshots/                      # README 掲載の画面キャプチャ
 ├── infrastructure/
 │   ├── db/
@@ -358,21 +358,23 @@ GitHub Actions から Tailscale 経由でサーバーへ rsync し、`docker com
 │   │   ├── db.py
 │   │   ├── requirements.txt
 │   │   ├── requirements-dev.txt
-│   │   ├── tests/                        # pytest（36 ケース・LLM/DB はモック）
+│   │   ├── tests/                        # pytest（LLM/DB はモック）
 │   │   └── Dockerfile
 │   ├── Api/                              # After: .NET 10 Minimal API
-│   │   ├── Endpoints/
 │   │   ├── Services/
 │   │   │   ├── OrderService.cs
 │   │   │   └── TaxService.cs
 │   │   ├── Program.cs
 │   │   └── Dockerfile
 │   ├── Api.Tests/                        # xUnit テスト
-│   │   └── OrderServiceTests.cs          # TaxService 境界値テスト（DB 不要・7 ケース）
+│   │   ├── TaxServiceTests.cs            # TaxService の単体テスト（DB 不要）
+│   │   ├── OrderServiceTests.cs          # OrderService の金額計算テスト（DB 不要）
+│   │   └── OrderServiceRegisterDeleteTests.cs  # 受注の登録・取消テスト（DB はインメモリ代替）
 │   └── Web/                              # After: React Frontend
 │       └── src/
 │           ├── App.tsx
-│           ├── ChatPanel.tsx
+│           ├── components/
+│           │   └── ChatPanel.tsx
 │           └── types.ts
 ├── docker-compose.yml
 └── README.md

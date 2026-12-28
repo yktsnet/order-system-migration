@@ -1,4 +1,4 @@
-"""docs/guarantees.md が、テストの直前の Guarantee コメントと一致していることを検査する"""
+"""Check that docs/guarantees.md matches the Guarantee comments right before the tests."""
 
 import subprocess
 import sys
