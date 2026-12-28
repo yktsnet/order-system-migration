@@ -54,7 +54,7 @@ Behavior not listed here is not a promise and may change without notice.
 |---|---|
 | GET /health returns 200 with {"status": "ok"}. | `test_health_returns_ok` |
 | POST /chat builds answer, sql and data from the final state and returns them with 200. | `test_chat_returns_answer_sql_and_data` |
-| POST /chat passes message to agent_graph.invoke as the question of the initial state (retry_count=0, error=""). | `test_chat_passes_message_as_initial_question` |
+| POST /chat passes message to agent_graph.invoke as the initial state's question (retry_count=0, error=""). | `test_chat_passes_message_as_initial_question` |
 | POST /chat sets sql in the response to null when sql in the final state is an empty string. | `test_chat_empty_sql_becomes_null` |
 | POST /chat returns 422 when message is missing. | `test_chat_missing_message_returns_422` |
 
@@ -75,10 +75,10 @@ Behavior not listed here is not a promise and may change without notice.
 | Guarantee | Test |
 |---|---|
 | OrderService.Calculate(price, qty) returns SubTotal = price * qty. | `Calculate_ReturnsCorrectValues` |
-| OrderService.Calculate(price, qty) returns TaxAmount as SubTotal's tax with the fractional part truncated. | `Calculate_ReturnsCorrectValues` |
+| OrderService.Calculate(price, qty) returns as TaxAmount the tax on SubTotal with the fraction truncated. | `Calculate_ReturnsCorrectValues` |
 | OrderService.Calculate(price, qty) returns TotalAmount = SubTotal + TaxAmount. | `Calculate_ReturnsCorrectValues` |
 | OrderService.Calculate sets IsHighAmount to true when TotalAmount exceeds 1,000,000 yen. | `Calculate_ReturnsCorrectValues` |
-| OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, since the boundary is more than, not at least. | `Calculate_IsHighAmount_False_WhenTotalIsExactlyOneMillion` |
+| OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, because the condition is "more than", not "at least". | `Calculate_IsHighAmount_False_WhenTotalIsExactlyOneMillion` |
 | OrderService.Calculate computes the tax amount by truncation, not by rounding half up. | `Calculate_Tax_IsFloored_NotRounded` |
 | OrderService.Calculate(price, qty) returns SubTotal = price * qty. | `Calculate_SubTotal_IsPrice_MultipliedBy_Qty` |
 | The OrderService constructor throws InvalidOperationException when ConnectionStrings:DefaultConnection is not in the configuration. | `Constructor_MissingDefaultConnectionString_ThrowsInvalidOperationException` |
