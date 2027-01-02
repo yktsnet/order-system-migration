@@ -60,7 +60,7 @@ class TestChat:
         assert body["sql"] == "SELECT COUNT(*) FROM orders"
         assert body["data"] == [{"count": 3}]
 
-    # Guarantee: POST /chat passes message to agent_graph.invoke as the question of the initial state (retry_count=0, error="").
+    # Guarantee: POST /chat passes message to agent_graph.invoke as the initial state's question (retry_count=0, error="").
     @patch("main.agent_graph")
     def test_chat_passes_message_as_initial_question(self, mock_graph):
         mock_graph.invoke.return_value = self._final_state()

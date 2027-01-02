@@ -14,7 +14,7 @@ public class OrderServiceTests
         return new OrderService(config, new TaxService(), null!);
     }
     // Guarantee: OrderService.Calculate(price, qty) returns SubTotal = price * qty.
-    // Guarantee: OrderService.Calculate(price, qty) returns TaxAmount as SubTotal's tax with the fractional part truncated.
+    // Guarantee: OrderService.Calculate(price, qty) returns as TaxAmount the tax on SubTotal with the fraction truncated.
     // Guarantee: OrderService.Calculate(price, qty) returns TotalAmount = SubTotal + TaxAmount.
     // Guarantee: OrderService.Calculate sets IsHighAmount to true when TotalAmount exceeds 1,000,000 yen.
     [Theory]
@@ -34,7 +34,7 @@ public class OrderServiceTests
         Assert.Equal(expectedTotal,  result.TotalAmount);
         Assert.Equal(expectedIsHigh, result.IsHighAmount);
     }
-    // Guarantee: OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, since the boundary is more than, not at least.
+    // Guarantee: OrderService.Calculate sets IsHighAmount to false when TotalAmount is exactly 1,000,000 yen, because the condition is "more than", not "at least".
     [Fact]
     public void Calculate_IsHighAmount_False_WhenTotalIsExactlyOneMillion()
     {
